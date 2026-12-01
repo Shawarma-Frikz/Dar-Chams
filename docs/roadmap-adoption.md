@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.8.0 |
-| Date | 2026-11-19 |
-| Phase | 02 complete; phases 03.1–03.7 complete at component scope; 03.8 reserves tracking behind AC-06 |
-| Authority | [Dar Chams Roadmap](../Dar_Chams_Roadmap.html), [accepted engineering roadmap](../Dar_Chams_Roadmap_and_Graphic_Charter_v2_Embedded.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
-| Decision | DEC-041, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052, DEC-053 |
+| Version | 1.9.0 |
+| Date | 2026-12-01 |
+| Phase | 00.8, 01, 02 and 03 complete for Roadmap v2.3; ready to start Phase 04 |
+| Authority | [Dar Chams Final Prototype (v2.3)](../Dar%20Chams%20-%20The%20final%20prototype.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
+| Decision | DEC-041–DEC-055 |
 
 The Dar Chams roadmap adds useful specificity to the existing project: physical PV geometry and plane-of-array irradiance, weather inputs and uncertainty, battery voltage and aging, tracker energy cost, explicit load priority thresholds, and a clearer evidence package. This crosswalk admits those ideas at the existing phase gates. It does not mark planned features as implemented or silently change the signed acceptance targets. The checklist and its author-bound digest remain untouched; its earlier use of Helios in the claim-gate wording refers to this same project and prohibition.
 

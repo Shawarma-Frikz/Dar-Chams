@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stateOfCharge } from '../units/state-of-charge.ts';
-import { watts } from '../units/energy.ts';
+import { wattHours, watts } from '../units/energy.ts';
 import { parseInstant } from '../time/instant.ts';
 import { createEventJournal, type SimulationEventInput } from './events.ts';
 
@@ -106,6 +106,35 @@ const replayInputs = (): SimulationEventInput[] => [
       rationale: 'Use forecast PV surplus while preserving battery reserve.',
     },
   },
+  {
+    kind: 'tracker-slewed',
+    timestamp: at,
+    stepIndex: 0,
+    source: 'tracker',
+    entityId: 'roof_array',
+    previousState: 30,
+    nextState: 18,
+    payload: {
+      mountingMode: 'single_axis_roof',
+      previousAzimuthDeg: 180,
+      nextAzimuthDeg: 180,
+      actuatorEnergy: wattHours(3.75),
+    },
+  },
+  {
+    kind: 'tracker-stowed',
+    timestamp: at,
+    stepIndex: 0,
+    source: 'tracker',
+    entityId: 'roof_array',
+    previousState: 'tracking',
+    nextState: 'stowed',
+    payload: {
+      reason: 'high_wind',
+      targetTiltDeg: 10,
+      windSpeedMps: 18,
+    },
+  },
 ];
 
 const record = (scenarioId = 'tunis-typical-v1', seed = 2026) => {
@@ -118,7 +147,7 @@ describe('simulation event journal', () => {
   it('records every roadmap event family with timestamp, source, entity, states, payload and stable ID', () => {
     const journal = record();
     const events = journal.read();
-    expect(journal.size).toBe(8);
+    expect(journal.size).toBe(10);
     expect(events.map((event) => event.kind)).toEqual([
       'appliance-started',
       'appliance-stopped',
@@ -128,6 +157,8 @@ describe('simulation event journal', () => {
       'forecast-updated',
       'inverter-limit-changed',
       'optimization-action',
+      'tracker-slewed',
+      'tracker-stowed',
     ]);
     for (const [sequence, event] of events.entries()) {
       expect(event).toMatchObject({

@@ -3,11 +3,11 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01–03.7: component ports, deterministic clock/events, numerical guards, PV/weather geometry, irradiance, panel thermal derating, DC/AC output and controlled shading/soiling experiments |
+| Phase | 01–03.8: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown and tracking/shading validation |
 | Boundary | No React, Next.js, Three.js, DOM or browser API may be imported (DEC-002) |
 | Checked by | `npm run test`, `node scripts/check-config.mjs`, `node scripts/check-time.mjs`, `node scripts/check-units.mjs`, `node scripts/check-balance.mjs` |
 | API | [`docs/api.md`](../../docs/api.md) §1 |
-| Decisions | DEC-002, DEC-003, DEC-004, DEC-005, DEC-006, DEC-012, DEC-021, DEC-033, DEC-037, DEC-038, DEC-039, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052 |
+| Decisions | DEC-002, DEC-003, DEC-004, DEC-005, DEC-006, DEC-012, DEC-021, DEC-033, DEC-037, DEC-038, DEC-039, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052, DEC-054 |
 
 ## Purpose
 
@@ -70,6 +70,8 @@ It hashes the source and both PV configurations, checks only the declared contro
 writes per-step factors and energy results to ignored `runs/exp-001/summary.json`. No random penalty
 is introduced; the runner and validation contract are documented in
 [`docs/shading-soiling-validation.md`](../../docs/shading-soiling-validation.md).
+
+Task 03.7 (v2.3) adds `resolveTrackerOrientation` for `fixed`, `single_axis_roof` and `dual_axis_ground` arrays with tilt/azimuth limits, deadband hold, night/high-wind stow and actuator energy, and `calculatePvSystemStep` wires dynamic orientation into POA transposition and emits expected clear-sky baselines alongside attributed loss terms. Validation across clear, cloudy, hot and dusty/shaded days is recorded in [`docs/tracking-validation.md`](../../docs/tracking-validation.md).
 
 ## Inputs
 
@@ -140,7 +142,7 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 103 engine tests and the application's ten, 113 in total:
+`npm run test` runs 108 engine tests and the application's ten, 118 in total:
 
 - [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 16 tests — the shipped scenarios
   validate and describe their geometry; optional shading profiles and tracking combinations are
@@ -165,6 +167,9 @@ node scripts/validate-scenarios.mjs
   thermal monotonicity, coefficient direction, separate system derate, cold gain and guards.
 - [`src/solar/pv-output.test.ts`](src/solar/pv-output.test.ts), 7 tests — PV loss factors, local shading,
   night zero, interval energy, inverter efficiency/clipping/standby and physical bounds.
+- [`src/solar/tracker.test.ts`](src/solar/tracker.test.ts), 5 tests — fixed-array zero actuator energy,
+  single-axis roof tracking with limits/deadband/night-wind stow, dual-axis tracking, expected-vs-actual
+  loss breakdown and positive clear-sky net tracking gain.
 - [`src/units/energy.test.ts`](src/units/energy.test.ts), 7 tests — power over an interval becomes
   non-negative watt-hours, the kW/kWh conversions round-trip, negative energy is rejected,
   non-finite and overflow values are refused, and properties cover wide power and interval ranges.

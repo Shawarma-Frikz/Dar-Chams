@@ -76,6 +76,7 @@ responsibility.
 | `validate-scenarios.mjs` | Every committed scenario through the runtime validator | A scenario is invalid | — |
 | `serve-static.mjs` | Serves `out/` for `npm run preview` | Port in use, or a path escapes `out/` | — |
 | `run-pv-loss-experiment.mjs` | Replays a fixed-input soiling/shading comparison and writes per-step metrics | A control changes unexpected PV fields or a replay differs | `runs/exp-001/summary.json` |
+| `run-tracking-validation.mjs` | Compares fixed vs. single-axis roof tracking across clear, cloudy, hot and dusty/shaded days | Paired scenarios differ outside `pv.tracker` | `runs/exp-002/summary.json` |
 
 Checkers are read-only except for their documented generated tables behind `--write`. The separate
 experiment runner writes only its reproducible, ignored report under `runs/`; it does not edit a

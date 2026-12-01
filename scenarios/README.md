@@ -57,6 +57,7 @@ together. The two validation passes and the invariants they enforce are describe
 | [`tunis-typical-v1.json`](tunis-typical-v1.json) | Default | Grid-connected 3 kWp household; the scenario the demo, tests and report use unless stated otherwise |
 | [`tunis-offgrid-v1.json`](tunis-offgrid-v1.json) | Variant | Off-grid villa sized for autonomy; identical household, no grid exchange |
 | [`tunis-dust-v1.json`](tunis-dust-v1.json) | Variant | Heavy soiling (12%) in the spring dust season; used to exercise underproduction detection and attribution |
+| [`tunis-tracking-v1.json`](tunis-tracking-v1.json) | Variant | Single-axis roof tracking (`5°–60°` tilt, `2°` deadband, `10°` stow, `15 m/s` wind stow, `15 W`/`1 W` actuator); isolates `pv.tracker` against `tunis-typical-v1` |
 
 The default scenario is `tunis-typical-v1.json`. File name equals `id`, and `id` carries a version suffix: a scenario is a fixture, so changing a meaningful value means creating a new file, not silently editing the one a previous run referenced.
 
@@ -68,6 +69,7 @@ The two variants are controlled comparisons, not alternative configurations offe
 | --- | --- | --- | --- |
 | `tunis-offgrid-v1` | Operating mode, array size, battery capacity and SOC window, inverter rating, grid limits, reserve policies, tariff placeholder text | Site, timestep, load profile, appliance list, seed, loss factors | Off-grid is a different installation, not a switch: a 3 kWp/5.12 kWh system cannot be meaningfully assessed off-grid, so sizing and mode change together. The household stays fixed so the storage and mode effect is not confounded by a different load. |
 | `tunis-dust-v1` | `pv.soiling_loss` 0.02 → 0.12, and the start moved to 2026-03-20 (spring dust season) | Capacity, inverter, battery, tariff, weather sources, seed, availability, mismatch, household | A seasonal detector comparison still needs a same-date 2% baseline; `EXP-001` is a fixed June response fixture and does not claim to be that seasonal pair. Soiling must be the difference the detector reacts to; season must not be a second explanation in a seasonal comparison. |
+| `tunis-tracking-v1` | `pv.tracker` enabled (`single_axis_roof`, 1 axis, `5°–60°` tilt, `2°` deadband, `10°` stow, `15 m/s` wind stow, `15 W` active / `1 W` idle actuator) | Site, capacity, tilt/azimuth nominal, inverter, battery, tariff, weather sources, seed, losses, household | Isolates single-axis roof tracking net yield (after actuator draw) against fixed 30° tilt on identical June/December inputs (`EXP-002`). |
 
 Both variants declare `synthetic-design` provenance and state in `provenance.notes` that the event is injected, not measured. Because `tunis-dust-v1` also changes the date, it is a same-date pair, not a pair against the default; the report must not present it as a season-controlled comparison.
 

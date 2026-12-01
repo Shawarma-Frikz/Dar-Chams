@@ -10,10 +10,12 @@ names the phase and the patch number is reserved for a fix between phases.
 
 ## [Unreleased]
 
-Phase 02 complete; phases 03.1–03.7 — the simulation time base, canonical units, energy ledger, component ports, deterministic clock, event journal, numerical guards, PV installation geometry, solar geometry, weather adapter, plane-of-array transposition, panel-temperature derating, PV/inverter output, repeatable shading/soiling experiments and Dar Chams identity. Task 03.8 records the tracking gate and a fixed-tilt yield comparison that meets the numerical AC-06 threshold; signed checklist review remains pending.
+Phase 00.8 register reconciliation, AC-06 fixed-tilt sign-off, and Phase 03 v2.3 active tracking + expected-vs-actual loss breakdown complete; ready for Phase 04 (battery, inverter, grid & storage).
 
 ### Added
 
+- Task 00.8 (DEC-054, DEC-055): reconciled `docs/decision-log.md`, `docs/requirements.md`, `docs/00-scope-brief.md`, `docs/metric-register.json`, and `docs/acceptance-checklist.md` (renewed digest) for Roadmap v2.3 single-axis tracking (`FR-PV-09` promoted to Must), low-voltage HIL actuation (`FR-EMB-07`, `FR-EMB-08`, `CON-15`, `AC-36`), and `AC-06` fixed-tilt PVGIS closure (`4.9919%` <= `15%`).
+- Phase 03 v2.3 tracking & loss breakdown (`03.1`, `03.4`, `03.5`, `03.7`, `03.8`, `02.6` tracker events): extended `pv.tracker` schema/invariants for `fixed`, `single_axis_roof`, and `dual_axis_ground` modes, implemented `resolveTrackerOrientation` (mechanical limits, deadband, night/wind stow, actuator draw), added `estimateClearSkyIrradiance` and `calculatePvSystemStep` expected-vs-actual loss attribution, added `scenarios/tunis-tracking-v1.json`, and recorded `EXP-002` in [`docs/tracking-validation.md`](docs/tracking-validation.md) and [`docs/experiment-log.md`](docs/experiment-log.md).
 - Task 03.8 (DEC-053): reserve tracker behavior as a Should item, keep fixed tilt as v1 default,
   and disable tracker-only metrics until AC-06 is accepted. No tracker physics was added.
 - Ran the 12-day PVGIS fixed-tilt comparison: mean absolute daily bias 4.9919% (≤15%); AC-06

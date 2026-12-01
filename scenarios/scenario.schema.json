@@ -143,6 +143,64 @@
             "axes": {
               "enum": [0, 1, 2],
               "description": "Zero for a fixed array; one or two only when tracking is enabled."
+            },
+            "mounting_mode": {
+              "enum": ["fixed", "single_axis_roof", "dual_axis_ground"],
+              "description": "Explicit array mounting topology: fixed, single_axis_roof (v1 default tracker), or dual_axis_ground."
+            },
+            "min_tilt_deg": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 90,
+              "description": "Minimum mechanical panel tilt from horizontal in degrees."
+            },
+            "max_tilt_deg": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 90,
+              "description": "Maximum mechanical panel tilt from horizontal in degrees."
+            },
+            "min_azimuth_deg": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 360,
+              "description": "Minimum azimuth bearing clockwise from true north for dual-axis tracking."
+            },
+            "max_azimuth_deg": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 360,
+              "description": "Maximum azimuth bearing clockwise from true north for dual-axis tracking."
+            },
+            "deadband_deg": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 15,
+              "description": "Angular change threshold below which the tracker holds position to avoid servo jitter."
+            },
+            "stow_tilt_deg": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 90,
+              "description": "Safe stow tilt angle used at night or under high wind."
+            },
+            "stow_wind_mps": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 60,
+              "description": "10 m wind speed threshold above which the tracker moves to stow_tilt_deg."
+            },
+            "actuator_power_w": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5000,
+              "description": "Active actuator power draw during a tracking or stow slew step, in watts."
+            },
+            "idle_power_w": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 500,
+              "description": "Standby actuator controller power when holding position or stowed, in watts."
             }
           }
         }

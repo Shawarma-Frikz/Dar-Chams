@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Phase | 00 — project definition and engineering decisions |
-| Status | Complete (2026-11-15); boundary extended 2026-11-16 with the embedded sensing track (DEC-026) |
+| Status | Complete (2026-11-15); boundary extended 2026-11-16 with the embedded track (DEC-026) and reconciled 2026-12-01 for v2.3 tracking & low-voltage HIL (DEC-054, DEC-055) |
 | Owner | Foudhaili Idris (sole developer) |
 | Related | [Requirements](requirements.md) · [Decision log](decision-log.md) · [Provenance](data-provenance.md) · [Acceptance checklist](acceptance-checklist.md) |
 
@@ -50,7 +50,7 @@ The default scenario is [`scenarios/tunis-typical-v1.json`](../scenarios/tunis-t
 | --- | --- | --- |
 | Site | Tunis, 36.8065° N, 10.1815° E, UTC+1 | High-irradiance, hot, dusty context; no DST |
 | Mode | Grid-connected, islanded behaviour via outage windows | Import/export limits configured |
-| PV | 3.0 kWp, 12 modules, 30° tilt, south-facing | Fixed-tilt default; tracker optional |
+| PV | 3.0 kWp, 12 modules, 30° tilt, south-facing | Fixed-tilt default; single-axis roof tracking (and optional dual-axis ground-mount) supported in v1 |
 | Inverter | 3.0 kW AC, 96% efficiency, clipping enforced | Standby consumption modelled |
 | Battery | 5.12 kWh LFP, SOC window 10–95%, 2.5 kW charge / 3.0 kW discharge, 92% round-trip | Energy-bucket model, no electrochemistry |
 | Household | 14 appliances across 6 rooms, four priority classes | ~15.6 kWh/day summer design load |
@@ -80,7 +80,7 @@ This is the whole v1 scope. The Must subset of it is the MVP, defined item by it
 
 ### Out of scope (v1)
 
-- Monitoring or actuating a real installation: no plant telemetry, no relay, no servo, no load switching. A bench-only ESP32 node may publish simulated or physically measured sensor channels into the application (§6.7).
+- Monitoring or actuating a real installation: no plant telemetry, no mains switching, no real electrical load actuation. A low-voltage (≤ 5V) bench ESP32 node may publish simulated or physically measured sensor channels and drive bounded low-voltage servos and Tier 1–3 indicator proxies (§6.7, CON-15).
 - Certified metering, tariff billing, or financial advice.
 - Multi-user accounts, authentication, cloud synchronisation.
 - Native mobile applications (the web app is responsive; PWA packaging is optional polish).
@@ -102,7 +102,7 @@ The MVP is the smallest build that can produce the report's central comparison �
 
 | ID | Capability (roadmap 00.3 wording) | Owner | Requirements | Test | Acceptance criterion | Phase |
 | --- | --- | --- | --- | --- | --- | --- |
-| MVP-01 | **Solar generation** | engine | FR-PV-01–08 | Solar-position fixtures against an independent reference; PV property tests; PVGIS cross-check notebook | AC-05 (±2 min, ±0.5°), AC-06 (bias ≤ 15% over ≥ 12 days), AC-01, AC-03 | 03 |
+| MVP-01 | **Solar generation** | engine | FR-PV-01–09 | Solar-position fixtures against an independent reference; PV and tracking property tests; PVGIS fixed-tilt cross-check and fixed-vs-tracking validation | AC-05 (±2 min, ±0.5°), AC-06 (bias ≤ 15% over ≥ 12 days), AC-01, AC-03 | 03 |
 | MVP-02 | **Weather / daylight input** | data | NFR-11, FR-PV-03; scenario `weather` block | Adapter tests: provider reachable, unreachable, cache empty, cache corrupt; offline replay | AC-22 (degrade to cached/synthetic with correct class, logged, balance still closes) | 03, 10 |
 | MVP-03 | **Battery** (with inverter conversion) | engine | FR-BAT-01–05, FR-GRD-01 | Hand-calculated SOC cases; randomized property test; clipping and outage fixtures | AC-01, AC-03, AC-02; SOC within 1 × 10⁻⁶ kWh of the hand calculation | 04 |
 | MVP-04 | **Household appliances** | engine | FR-LOD-01–06 | State-transition matrix test; cross-midnight fixture; seeded load-trace sum test | AC-23 (0 invalid transitions, every transition logged); component energy sums exactly to the household total | 05 |
@@ -135,7 +135,7 @@ Optional means **not required for the MVP gate**, not "we will see". Each class 
 | SH-01 | Learned PV/load forecast model | A negative result is publishable; the scheduler runs on weather-driven forecasts | MVP-S1 baselines exist and are scored (FR-FCT-02/04) |
 | SH-02 | Anomaly detection on labelled faults | Depends on a stable engine and calibrated forecast residuals | AC-01 to AC-04 and AC-07 green |
 | SH-03 | Perfect-foresight oracle policy | Cheap, high report value; not needed for the live demo | MVP-S2 runner exists |
-| SH-04 | Solar tracker comparison | Secondary contribution; must charge actuator energy honestly | Fixed-tilt PV validation closed (AC-06) |
+| SH-04 | Solar tracker comparison | Promoted to v1 core (MVP-01) after AC-06 fixed-tilt validation met its threshold (DEC-054) | AC-06 met; implemented in phase 03.7–03.8 |
 | SH-05 | Model cards and health panel | Meaningful only once a learned model is retained | SH-01 retained |
 
 **Could — evaluated only after the experiment protocol is frozen (task 11.1).** Seasonal manual-tilt baseline · PDF report export · PWA installation · Telegram alerts.
@@ -176,9 +176,9 @@ The gate is binary. It passes only when all of the following hold:
 
 A partially green MVP is a failed gate and is reported as failed, naming the rows that did not pass. The MVP also carries no claim that hardware validation, measured savings or real installation behaviour occurred — those remain outside the boundary by design, not by omission. The embedded track changes the evidence available, not the claim: bench measurements of ambient conditions are not plant measurements, and Wokwi values remain simulated.
 
-### 6.7 Embedded sensing track (added 2026-11-16)
+### 6.7 Embedded HIL track (added 2026-11-16; low-voltage HIL reconciled 2026-12-01)
 
-The module requires a simulated ESP32 with sensors that read data. The track is admitted as a bounded addition under the rule in §6.4 and recorded in DEC-026. It is a **sensing and telemetry** node: firmware, circuit and transport exist to demonstrate an embedded data path into the same application, never to control plant or load.
+The module requires a simulated ESP32 with sensors and low-voltage hardware-in-the-loop interaction. The track is admitted as a bounded addition under the rule in §6.4 and recorded in DEC-026 and DEC-055. The energy engine remains the authority for energy accounting, forecasts, and dispatch; the embedded node publishes telemetry and executes strictly bounded `<= 5V` low-voltage proxy outputs (tracking servo and Tier 1–3 load indicators), with zero mains wiring (`CON-15`).
 
 | ID | Item | Owner | Requirements | Test | Acceptance criterion | Phase |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -203,12 +203,12 @@ The track is inside the MVP gate but outside the ten items, exactly like §6.2: 
 
 ## 8 · Assumptions and constraints
 
-These are assumptions, not obligations. The binding constraints derived from them are registered as `CON-01…CON-14` in the [requirements register](requirements.md#12--constraints), with a verification method and the consequence of violation for each.
+These are assumptions, not obligations. The binding constraints derived from them are registered as `CON-01…CON-15` in the [requirements register](requirements.md#12--constraints), with a verification method and the consequence of violation for each.
 
 | ID | Assumption / constraint |
 | --- | --- |
 | AS-01 | Single developer; work happens in the hours left by a full course load. |
-| AS-02 | No plant hardware: an ESP32 bench node with sensors is simulated in Wokwi and may later be built on a DevKit, but no relay, servo or real load is ever driven (DEC-026). |
+| AS-02 | No plant hardware: an ESP32 bench node is simulated in Wokwi and may later be built on a DevKit using strictly `<= 5V` low-voltage sensors, tracking servos, and Tier 1–3 indicator proxies; zero mains or real-load wiring is permitted (DEC-026, DEC-055, CON-15). |
 | AS-03 | Only free tools and free tiers; no paid APIs, no cloud compute beyond free Colab. |
 | AS-04 | Development on Windows 11 + VS Code; Node 24 LTS; no Docker; MATLAB/Python available but no local LLM. |
 | AS-05 | Target machine has a 2 GB MX330 GPU: 3D must run with capped DPR, one shadow-casting light, on-demand rendering, and a 2D fallback. |
@@ -247,6 +247,7 @@ These are assumptions, not obligations. The binding constraints derived from the
 | 00.6 Success criteria | [`acceptance-checklist.md`](acceptance-checklist.md) | Done; provisional thresholds frozen before the final experiment |
 | 00.7 Decision log | [`decision-log.md`](decision-log.md) | Done |
 | Addendum 2026-11-16 | Embedded sensing track: §6.7, §10 of the requirements register, DEC-026 – DEC-028, AC-29 – AC-37, register v1.1.0 | Done; phases 12–16 deliver the evidence |
+| 00.8 Register reconciliation (v2.3) | Reconcile `DEC-054`, `DEC-055`, `FR-PV-09`, `FR-EMB-07/08`, `CON-15`, `AC-06` and `AC-36` for single-axis tracking and low-voltage HIL | Done |
 
 ---
 

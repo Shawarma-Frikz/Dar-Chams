@@ -6,7 +6,7 @@
 
 import type { Instant } from '../time/instant.ts';
 import type { StateOfCharge } from '../units/state-of-charge.ts';
-import type { Watts } from '../units/energy.ts';
+import type { WattHours, Watts } from '../units/energy.ts';
 import type { ProvenanceClass } from '../config/scenario.ts';
 
 interface EventBase<Kind extends string, Source extends string, PreviousState, NextState, Payload> {
@@ -93,6 +93,29 @@ export type SimulationEventInput =
         readonly targetEntityId: string;
         readonly rationale: string;
       }
+    >
+  | EventBase<
+      'tracker-slewed',
+      'tracker',
+      number,
+      number,
+      {
+        readonly mountingMode: 'single_axis_roof' | 'dual_axis_ground';
+        readonly previousAzimuthDeg: number;
+        readonly nextAzimuthDeg: number;
+        readonly actuatorEnergy: WattHours;
+      }
+    >
+  | EventBase<
+      'tracker-stowed',
+      'tracker',
+      'tracking' | 'stowed',
+      'tracking' | 'stowed',
+      {
+        readonly reason: 'night' | 'high_wind' | 'resumed';
+        readonly targetTiltDeg: number;
+        readonly windSpeedMps: number;
+      }
     >;
 
 export type SimulationEvent = SimulationEventInput & {
@@ -156,6 +179,35 @@ const validateEvent = (event: SimulationEventInput): void => {
   if (event.kind === 'optimization-action') {
     if (!event.payload.targetEntityId.trim() || !event.payload.rationale.trim()) {
       throw new TypeError('optimization events require a target entity and a non-empty rationale');
+    }
+  }
+  if (event.kind === 'tracker-slewed') {
+    const { previousAzimuthDeg, nextAzimuthDeg, actuatorEnergy } = event.payload;
+    if (
+      ![event.previousState, event.nextState].every(
+        (tilt) => Number.isFinite(tilt) && tilt >= 0 && tilt <= 90,
+      )
+    ) {
+      throw new RangeError('tracker tilt states must be finite degrees in [0, 90]');
+    }
+    if (
+      ![previousAzimuthDeg, nextAzimuthDeg].every(
+        (az) => Number.isFinite(az) && az >= 0 && az < 360,
+      )
+    ) {
+      throw new RangeError('tracker azimuth values must be finite degrees in [0, 360)');
+    }
+    if (!Number.isFinite(actuatorEnergy) || actuatorEnergy < 0) {
+      throw new RangeError('tracker actuatorEnergy must be finite and non-negative');
+    }
+  }
+  if (event.kind === 'tracker-stowed') {
+    const { targetTiltDeg, windSpeedMps } = event.payload;
+    if (!Number.isFinite(targetTiltDeg) || targetTiltDeg < 0 || targetTiltDeg > 90) {
+      throw new RangeError('tracker stow targetTiltDeg must be finite degrees in [0, 90]');
+    }
+    if (!Number.isFinite(windSpeedMps) || windSpeedMps < 0) {
+      throw new RangeError('tracker stow windSpeedMps must be finite and non-negative');
     }
   }
 };

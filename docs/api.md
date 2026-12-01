@@ -73,7 +73,9 @@ with the engine and not only with the application.
 | `TimeWindow` | type | Clock start and end in site time; a window may cross midnight |
 | `ShadingProfile` | type | Optional recurring site-local shading windows |
 | `ShadingWindow` | type | A site-local time interval with a shading-loss fraction in `[0, 1]` |
-| `Tracker` | type | Discriminated fixed (disabled, 0 axes) or tracking (enabled, 1 or 2 axes) configuration |
+| `Tracker` | type | Discriminated fixed (disabled, 0 axes) or tracking (enabled, 1 or 2 axes) configuration with optional mounting mode, angle limits, deadband, stow and actuator power |
+| `TrackerMountingMode` | type | `'fixed'`, `'single_axis_roof'` or `'dual_axis_ground'` |
+| `TrackerOptions` | type | Optional mechanical limits, deadband, stow rules and active/idle actuator power for a PV tracker |
 | `Weather` | type | Primary and historical sources, cache directory, refresh period and fallback order |
 | `Instant` | type | Milliseconds since the Unix epoch, tagged; the only internal timestamp form |
 | `parseInstant` | function | Reads ISO 8601 with `Z` or `±hh:mm`; refuses a naive time, an impossible date, a leap second or sub-millisecond precision |
@@ -98,9 +100,21 @@ with the engine and not only with the application.
 | `estimatePanelTemperature` | function | NOCT linear cell-temperature estimate from ambient °C, POA W/m² and configured NOCT |
 | `calculateTemperatureDerate` | function | Applies configured Pmax temperature coefficient at 25 °C reference and explicit system derate |
 | `calculatePvOutput` | function | Applies temperature, system derate, soiling, mismatch, site-local shading and availability to array DC power and interval energy |
+| `calculatePvSystemStep` | function | Evaluates tracker orientation, dynamic POA transposition, PV DC output, inverter AC conversion and expected-vs-actual loss attribution for one step |
 | `calculateInverterOutput` | function | Converts DC to AC, enforces rated AC output, and reports conversion, clipping and standby energy separately |
 | `createPvModel` | function | Builds the phase-02.4 `PvModel` from the deterministic phase-03 physics implementation |
 | `createInverterModel` | function | Builds the phase-02.4 `InverterModel` from the deterministic phase-03 implementation |
+| `estimateClearSkyIrradiance` | function | Simplified Haurwitz GHI / Meinel air-mass DNI clear-sky irradiance estimate (approximation class S) |
+| `DEFAULT_TRACKER_PARAMETERS` | const | Documented candidate mechanical, stow and actuator defaults for enabled trackers when optional fields are omitted |
+| `resolveTrackerOrientation` | function | Resolves fixed, single-axis roof or dual-axis ground tilt/azimuth, deadband hold, night/high-wind stow and actuator energy |
+| `ClearSkyIrradiance` | type | Horizontal clear-sky GHI, DNI, DHI with model id, approximation flag and class-S provenance |
+| `PvLossBreakdown` | type | Expected clear-sky baseline and non-negative cloud, thermal, soiling, shading, system, clipping, conversion, standby and actuator losses |
+| `PvSystemStepInput` | type | PV, inverter, site, step, weather, system derate, optional albedo, previous tracker orientation and clear-sky override |
+| `PvSystemStepOutput` | type | Combined tracker orientation, POA irradiance, PV output, inverter output and loss breakdown for one step |
+| `TrackerInput` | type | PV configuration, step, site coordinates, wind speed and optional previous orientation |
+| `TrackerOrientation` | type | Previous step's tilt, azimuth and stow state for deadband comparison |
+| `TrackerOutput` | type | Active mounting mode, tilt/azimuth, stow state/reason, slew flag and actuator power/energy |
+| `TrackerStowReason` | type | `'none'`, `'night'` or `'high_wind'` |
 | `PanelTemperatureInput` | type | Ambient Celsius, POA irradiance and configured NOCT |
 | `PanelTemperatureEstimate` | type | Modeled cell temperature with model id, approximation and class-S provenance |
 | `TemperatureDerateInput` | type | Cell temperature, configured coefficient and required system-derate multiplier |

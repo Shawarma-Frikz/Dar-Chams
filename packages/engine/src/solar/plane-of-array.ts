@@ -1,4 +1,4 @@
-/** Simplified isotropic transposition from horizontal weather irradiance to a fixed panel plane. */
+/** Simplified isotropic transposition from horizontal weather irradiance to an active or fixed panel plane. */
 import type { Pv, Site } from '../config/scenario.ts';
 import type { Instant } from '../time/instant.ts';
 import type { WeatherFrame } from '../simulation/interfaces.ts';

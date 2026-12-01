@@ -26,6 +26,7 @@ export const UNIT_SUFFIXES = [
   '_deg',
   '_kw',
   '_tnd',
+  '_mps',
   '_w',
   '_m',
 ] as const;

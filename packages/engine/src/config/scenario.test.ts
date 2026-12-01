@@ -40,7 +40,16 @@ interface TestDocument {
     azimuth_deg: number;
     installed_dc_kwp: number;
     panel_count: number;
-    tracker: { enabled: boolean; axes: number };
+    tracker: {
+      enabled: boolean;
+      axes: number;
+      mounting_mode?: 'fixed' | 'single_axis_roof' | 'dual_axis_ground';
+      min_tilt_deg?: number;
+      max_tilt_deg?: number;
+      min_azimuth_deg?: number;
+      max_azimuth_deg?: number;
+      [key: string]: unknown;
+    };
     shading_profile?: {
       windows: { start: string; end: string; shading_loss: number }[];
     };
@@ -92,7 +101,13 @@ describe('the scenario contract', () => {
         expect(checked.scenario.pv.tilt_deg).toBeLessThanOrEqual(90);
         expect(checked.scenario.pv.azimuth_deg).toBeGreaterThanOrEqual(0);
         expect(checked.scenario.pv.azimuth_deg).toBeLessThan(360);
-        expect(checked.scenario.pv.tracker).toEqual({ enabled: false, axes: 0 });
+        if (name === 'tunis-tracking-v1.json') {
+          expect(checked.scenario.pv.tracker.enabled).toBe(true);
+          expect(checked.scenario.pv.tracker.axes).toBe(1);
+          expect(checked.scenario.pv.tracker.mounting_mode).toBe('single_axis_roof');
+        } else {
+          expect(checked.scenario.pv.tracker).toEqual({ enabled: false, axes: 0 });
+        }
         expect(checked.scenario.pv.shading_profile).toBeUndefined();
       }
     }
@@ -167,6 +182,29 @@ describe('the scenario contract', () => {
     enabledOneAxis.pv.tracker.enabled = true;
     enabledOneAxis.pv.tracker.axes = 1;
     expect(validator.check(enabledOneAxis).ok).toBe(true);
+
+    const contradictedMode = fixture();
+    contradictedMode.pv.tracker.enabled = true;
+    contradictedMode.pv.tracker.axes = 1;
+    contradictedMode.pv.tracker.mounting_mode = 'fixed';
+    expect(issueAt(contradictedMode, 'pv.tracker.mounting_mode')?.code).toBe(
+      'relation.tracker-mode',
+    );
+
+    const mismatchedDualAxis = fixture();
+    mismatchedDualAxis.pv.tracker.enabled = true;
+    mismatchedDualAxis.pv.tracker.axes = 1;
+    mismatchedDualAxis.pv.tracker.mounting_mode = 'dual_axis_ground';
+    expect(issueAt(mismatchedDualAxis, 'pv.tracker.axes')?.code).toBe('relation.tracker-axes');
+
+    const invertedTiltLimits = fixture();
+    invertedTiltLimits.pv.tracker.enabled = true;
+    invertedTiltLimits.pv.tracker.axes = 1;
+    invertedTiltLimits.pv.tracker.min_tilt_deg = 50;
+    invertedTiltLimits.pv.tracker.max_tilt_deg = 20;
+    expect(issueAt(invertedTiltLimits, 'pv.tracker.min_tilt_deg')?.code).toBe(
+      'relation.tracker-tilt-limits',
+    );
   });
 
   it('rejects a battery capacity that cannot store energy', () => {

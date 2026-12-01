@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 0.3.0 |
-| Date | 2026-11-16 |
-| Phase | 00 (task 00.4) |
+| Version | 0.4.0 |
+| Date | 2026-12-01 |
+| Phase | 00 (tasks 00.4, 00.8) |
 | Owner | Author (sole developer) |
 | Scope | Functional requirements, non-functional requirements, constraints, external dependencies |
 | Gate mapping | [Scope brief §6](00-scope-brief.md#6--mvp-boundary), [acceptance checklist](acceptance-checklist.md) |
-| Change | 0.3.0 adds the embedded sensing track: §10 with twelve FR-EMB rows, CON-14 and EX-09/EX-10 (DEC-026 – DEC-028) |
+| Change | 0.4.0 reconciles v2.3 tracking (FR-PV-09) and low-voltage HIL actuation (FR-EMB-07/08, CON-01, CON-15) per task 00.8 (DEC-054, DEC-055) |
 
 A requirement is admitted only if it can be verified. Vague ambitions ("make it smart", "look modern") are not requirements. Each row names its priority, verification method, prerequisite and the phase where its evidence is produced.
 
@@ -74,7 +74,7 @@ A requirement is admitted only if it can be verified. Vague ambitions ("make it 
 | FR-PV-06 | PV AC output must be zero at night, never negative, and never above the configured inverter AC limit. | M | T | FR-PV-04, FR-BAT-05 | 03.6 |
 | FR-PV-07 | Daily yield must be compared with PVGIS for at least 12 days spanning seasons; mean absolute daily-energy bias must be ≤ 15% and every larger deviation explained. | M | A | FR-PV-03, FR-PV-04, FR-PV-06, EX-03 | 03.9 |
 | FR-PV-08 | A shading or soiling change must produce the same explainable production reduction when replayed with the same scenario and seed. | M | T | FR-PV-05, FR-SIM-05 | 03.7 |
-| FR-PV-09 | Tracking must be optional with fixed tilt as the default, must model orientation limits, stow conditions and actuator energy, and must report net gain after actuator consumption. | S | T | FR-PV-01, FR-PV-05 | 03.8 |
+| FR-PV-09 | Tracking must be optional with fixed tilt as the default, must model orientation limits, stow conditions and actuator energy, and must report net gain after actuator consumption. | M | T | FR-PV-01, FR-PV-05 | 03.7, 03.8 |
 | FR-PV-10 | The world model must support injected, labelled PV underproduction faults (soiling step, shading step, partial failure) that the controller cannot observe directly. | S | T | FR-PV-08, FR-SIM-08 | 03.7 |
 
 ## 3 · Battery, inverter and grid
@@ -167,7 +167,7 @@ A requirement is admitted only if it can be verified. Vague ambitions ("make it 
 
 ## 10 · Embedded node and telemetry
 
-The embedded track is a simulated ESP32 and sensors that publish measurements into the same application (DEC-026). It is a sensing node, not a controller: the engine remains the authority for energy state, the node reports, and no real load is switched.
+The embedded track is a simulated ESP32 with sensors and strictly low-voltage (`<= 5V`) proxy actuators connected to the same application (DEC-026, DEC-055). The energy engine remains the sole authority for energy accounting, forecasts, and dispatch: the node reports sensor/actuator telemetry and executes bounded low-voltage commands (tracking servo angle, stow, and Tier 1–3 load-tier proxy indicators), and zero mains or real electrical loads are ever wired or switched (`CON-15`).
 
 | ID | Requirement | Pri | Verify | Depends on | Phase |
 | --- | --- | --- | --- | --- | --- |
@@ -177,8 +177,8 @@ The embedded track is a simulated ESP32 and sensors that publish measurements in
 | FR-EMB-04 | The telemetry adapter must validate each message against the versioned schema, quarantine a non-conforming message with a named reason, normalize units to canonical form, stamp a receipt time, drop duplicates by device and sequence, and expose a liveness state. | M | T | FR-EMB-03 | 14.10 |
 | FR-EMB-05 | The application must offer four explicit source modes (Scenario, Wokwi, Physical, Replay); choosing one must not mutate a stored run, and every run manifest must record the mode that produced it. | M | T, D | FR-EMB-04, FR-SIM-02 | 14.11 |
 | FR-EMB-06 | Every sensor channel must declare its GPIO, part, conversion formula, validity range and fallback; an uncalibrated light-dependent-resistor channel must be reported as a relative light level and must never be converted to W/m² irradiance. | M | I, T | FR-EMB-03 | 14.12 |
-| FR-EMB-07 | The node must not run dispatch, optimization or energy accounting: it publishes measurements, accepts a display-only command and reports its own health, and the adapter must reject any message that would alter a scheduled plan. | M | I | FR-EMB-01 | 12.5 |
-| FR-EMB-08 | Every actuator output must power up off, require an explicit enable and never drive a real load in v1; the only permitted demonstration load is a low-voltage indicator. | M | I, D | FR-EMB-07 | 12.7 |
+| FR-EMB-07 | The node must not run dispatch, optimization or energy accounting: it publishes measurements, accepts strictly bounded low-voltage commands (target tilt angle, stow mode, and Tier 1–3 proxy states with command expiry) and reports its own health, and the adapter must reject any malformed, out-of-range, expired or plan-altering message. | M | I | FR-EMB-01 | 11.1, 11.2 |
+| FR-EMB-08 | Every actuator output must power up off or stowed, require an explicit enable, remain strictly within `<= 5V` low-voltage limits (tracking servo and Tier 1–3 indicator proxies), and never switch mains or real household loads in v1. | M | I, D | FR-EMB-07 | 04A.3, 11.3, 12.1 |
 | FR-EMB-09 | At least three recorded telemetry fixtures (nominal, daytime peak, sensor failure) must be committed so the embedded path replays with the network disabled and produces identical results across runs. | M | T | FR-EMB-04 | 14.14 |
 | FR-EMB-10 | The same firmware source and circuit map must produce the same measurement values in Wokwi and on the physical DevKit within declared per-channel tolerances for at least three test profiles, and any larger divergence must be reported with its cause. | M | A, T | FR-EMB-02, FR-EMB-04 | 15.7 |
 | FR-EMB-11 | Broker loss, duplicate delivery and out-of-order delivery must not corrupt state: the node must reconnect with bounded backoff and publish a last-will offline state, and the adapter must show a staleness warning after a declared timeout. | M | T | FR-EMB-04 | 15.6 |
@@ -208,7 +208,7 @@ Constraints are binding limits on any acceptable solution. They are not wishes; 
 
 | ID | Constraint | Source | Verify | Consequence if violated |
 | --- | --- | --- | --- | --- |
-| CON-01 | No physical installation is monitored or controlled, and no real load is switched: an embedded bench node publishes sensor measurements and drives an indicator only. | AS-02, DEC-026, claim gate | I | A hardware path that actuates plant or load fails review. |
+| CON-01 | No physical installation is monitored or controlled, and no mains or real household load is switched: an embedded bench node publishes telemetry and drives strictly `<= 5V` low-voltage tracking servos and Tier 1–3 indicator proxies only (`CON-15`). | AS-02, DEC-026, DEC-055, claim gate | I | A hardware path that actuates a real plant or mains load fails review. |
 | CON-02 | One developer, part-time around a course load; no parallel workstreams. | AS-01, R-01 | I | Work is strictly sequential; a slipped phase moves later gates. |
 | CON-03 | Free tools and free tiers only; no paid API, no paid hosting, no local LLM. | AS-03 | I | A paid-tier dependency is rejected; a free tier must have a fallback. |
 | CON-04 | Development and demonstration on Windows 11 with Node 24 LTS and no Docker. | AS-04 | T | A Unix-only or Docker-only install path is a defect. |
@@ -222,6 +222,7 @@ Constraints are binding limits on any acceptable solution. They are not wishes; 
 | CON-12 | Public weather data only; no personal or household data leaves the browser. | NFR-05 | I | Any upload of usage data is rejected. |
 | CON-13 | Dependency licences must be permissive and compatible with the project licence. | AS-03 | I | A copyleft dependency is rejected unless the project adopts a compatible licence. |
 | CON-14 | The embedded lab must run on a free path only: Wokwi Community or an equivalent free simulator, a free public MQTT broker for synthetic data, and a local Mosquitto instance for the physical bench; no gate may require a paid Wokwi licence, a private gateway or a paid broker. | AS-03, CON-03, DEC-028 | I, D | A paid dependency on the demo path is rejected, and the replay path must stay sufficient without any broker. |
+| CON-15 | Zero mains or high-voltage wiring; bench hardware and HIL actuators stay strictly `<= 5V` low-voltage with default-off/stow boot. | AS-02, DEC-055, claim gate | I, D | Any mains wiring or `> 5V` actuation fails review and the low-voltage HIL safety gate. |
 
 ## 13 · External dependencies
 
@@ -248,10 +249,10 @@ The critical dependency chains are `SCN → FR-SIM → FR-PV/FR-BAT → FR-EMS �
 | --- | --- | --- |
 | Functional requirements | 85 | `check-requirements.mjs` |
 | Non-functional requirements | 11 | `check-requirements.mjs` |
-| Constraints | 14 | `check-requirements.mjs` |
+| Constraints | 15 | `check-requirements.mjs` |
 | External dependencies | 10 | `check-requirements.mjs` |
-| Priorities | 86 Must, 8 Should, 2 Could | `check-requirements.mjs` |
-| Must requirements mapped to an MVP row or cross-cutting table | 86 of 86 | `check-requirements.mjs`, [scope brief §6](00-scope-brief.md#6--mvp-boundary) |
+| Priorities | 87 Must, 7 Should, 2 Could | `check-requirements.mjs` |
+| Must requirements mapped to an MVP row or cross-cutting table | 87 of 87 | `check-requirements.mjs`, [scope brief §6](00-scope-brief.md#6--mvp-boundary) |
 | Project-level gates | 37 criteria (AC-01…AC-37) | [acceptance checklist](acceptance-checklist.md) |
 
 The register is the full requirement set; the acceptance checklist is the subset promoted to project gates. A requirement without a gate is still verified by its own test case in the named phase.

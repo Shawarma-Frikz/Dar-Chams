@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.2.0 (signed) |
-| Date | 2026-11-16 |
-| Phase | 00 (task 00.6); B.5 added by the embedded-track decision DEC-026; v1.2.0 renews the digest after the phase-01.1 open item closed (DEC-029, DEC-030) |
+| Version | 1.3.0 (signed) |
+| Date | 2026-12-01 |
+| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.3.0 closes AC-06 fixed-tilt yield evidence and reconciles AC-36 for v2.3 tracking & low-voltage HIL (DEC-054, DEC-055) |
 | Owner | Author (sole developer) |
-| Content digest (sha256) | ff77d8ba6ede78cb8778af684c3d9cab2fce5747da893f784cb853d760b61781 |
+| Content digest (sha256) | f37b8953a96c7dde463c3f5defed5727538d64e201aab375be8f2ed01457374b |
 
 A phase is complete when its acceptance evidence exists, not when its screen exists. This checklist is the agreed definition of success; evidence is recorded next to each row as phases finish. `scripts/check-acceptance.mjs` verifies its structure, the six task-00.6 headline targets, every cross-document AC reference and the content digest below; an edit after signing invalidates the digest until the sign-off is renewed.
 
@@ -25,6 +25,7 @@ A phase is complete when its acceptance evidence exists, not when its screen exi
 | 00.5 | Every displayed metric has a source type and unit | [Simulation truth and provenance](data-provenance.md), [metric register](metric-register.json), [`check-provenance.mjs`](../scripts/check-provenance.mjs) | **Met** — 97 metrics, each with class, unit, source, inputs and gate; class M restricted to bench channels behind `hardware.*` gates; register, generated tables and declared counts machine-checked. Enforcement in the build verified in phases 09–10 (AC-20, AC-28) |
 | 00.6 | A signed acceptance checklist exists before implementation | This document | **Met** |
 | 00.7 | A new contributor can understand why each major choice was made | [Decision log](decision-log.md) | **Met** |
+| 00.8 | Registers and checklist digest reconciled for v2.3 tracking and low-voltage HIL | [Decision log](decision-log.md), [requirements](requirements.md), this checklist | **Met** |
 
 ---
 
@@ -49,7 +50,7 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 | ID | Criterion | Threshold | Evidence | Status |
 | --- | --- | --- | --- | --- |
 | AC-05 | Solar position accuracy | Sunrise/sunset/solar noon within ±2 min; noon elevation/azimuth within ±0.5° | Fixture comparison | Pending (phase 03) |
-| AC-06 | PV yield consistency with PVGIS | Mean absolute daily-energy bias ≤ 15% over ≥ 12 days spanning seasons; larger deviations explained | Validation notebook/report | Pending (phase 03, 10) |
+| AC-06 | PV yield consistency with PVGIS | Mean absolute daily-energy bias ≤ 15% over ≥ 12 days spanning seasons; larger deviations explained | [`pvgis-ac-06-validation.md`](pvgis-ac-06-validation.md) (`4.9919%` mean bias) | **Met** (fixed-tilt 2023 benchmark; DEC-054) |
 | AC-07 | Forecast skill vs baselines | MAE and RMSE per horizon (1–24 h) with skill score; a learned model is retained only if median improvement > 0 with no horizon regressing by more than 5% | Forecast report | Pending (phase 07) |
 | AC-08 | Anomaly detection (if built) | Per fault type: precision ≥ 0.7, recall ≥ 0.8, median detection latency ≤ 2 h simulated — *provisional* | Fault-injection report | Pending (phase 07) |
 
@@ -93,7 +94,7 @@ The module requires a simulated ESP32 with sensors that read data. These criteri
 | AC-33 | Offline replay fidelity | Three committed fixtures (nominal, daytime peak, sensor failure) replay with the network disabled; two replays of one fixture agree within 1 × 10⁻⁹ relative; the failure fixture shows a quality flag, not a value | Test + demo recording | Pending (phase 14) |
 | AC-34 | Wokwi and bench parity | At least 3 test profiles; per channel within declared tolerance (temperature ±1.0 °C, humidity ±5 %RH, light proxy ±10% of full scale); every larger divergence reported with its cause | Measurement table | Pending (phase 15) |
 | AC-35 | Node resilience | Broker stop shows the last-will offline state within 10 s; 0 corrupted or duplicated measurements after 20 reconnects; backoff bounded at ≤ 30 s; stale warning visible after 3 missed intervals | Failure-injection test | Pending (phase 15) |
-| AC-36 | Actuator safety | Every output low at boot and after reset; 0 actuation without an explicit enable; 0 messages applied that would alter a scheduled plan; only a low-voltage indicator is driven | Inspection + test | Pending (phase 12, 15) |
+| AC-36 | Actuator safety | Every output low/stowed at boot and after reset; 0 actuation without an explicit enable; 0 messages applied that would alter a scheduled plan; bench hardware strictly <= 5V low-voltage (tracking servo and Tier 1–3 indicator proxies only, zero mains wiring per CON-15) | Inspection + test | Pending (phase 04A, 11, 12) |
 | AC-37 | Free-path compliance | Every embedded step — build, simulate, publish, connect, replay — runs on free tools; no gate or demo step requires a paid Wokwi licence, a private gateway or a paid broker | Dependency and account audit | Pending (phase 14) |
 
 ---
@@ -109,7 +110,7 @@ These gates from the roadmap are binding. A gate that fails stops the dependent 
 | Optimizer gate | No improvement is claimed unless baseline and scheduler ran on identical scenario, seed, weather, load trace and initial SOC (AC-09). |
 | 3D gate | No detailed models before the semantic object map and state binding work; the scene is a client of the simulation. |
 | Hardware gate | The embedded node is admitted only as a sensing path: units, timestamps, schema and missing-data behaviour are validated (AC-29, AC-30) before the Wokwi circuit is wired or a physical DevKit is used. |
-| Claim gate | Helios is described as a simulation-based twin until it is connected to a real installation with validated telemetry. A bench sensor reading of a room is not plant telemetry and does not open the claim. |
+| Claim gate | Dar Chams is described as a simulation-based digital twin with low-voltage HIL until it is connected to a real installation with validated telemetry. A bench sensor reading of a room is not plant telemetry and does not open the claim. |
 | Embedded gate | No embedded phase passes on a paid path: AC-37 must stay green, and the replay path (AC-33) must work before the physical bench is touched. |
 
 ---
@@ -118,10 +119,10 @@ These gates from the roadmap are binding. A gate that fails stops the dependent 
 
 | Role | Name | Date | Signature |
 | --- | --- | --- | --- |
-| Author | Shawarma-Frikz | 2026-11-16 | digital sign-off, bound to the content digest in the header |
+| Author | Shawarma-Frikz | 2026-12-01 | digital sign-off, bound to the content digest in the header |
 | Supervisor (if required by the module) |  |  |  |
 
-By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-11-16 to close the phase-01.1 open item in §E; no criterion, threshold or gate was changed.
+By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-01 to record AC-06 fixed-tilt evidence and reconcile task 00.8 for v2.3 tracking and low-voltage HIL (DEC-054, DEC-055).
 
 ---
 

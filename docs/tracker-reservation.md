@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 |
-| Date | 2026-11-19 |
-| Phase | 03.8 (FR-PV-09, Should) |
-| Decision | DEC-053 |
-| Status | Fixed-tilt benchmark meets numeric threshold; AC-06 checklist sign-off pending |
-| Related | [Requirements](requirements.md) FR-PV-09 · [Scope](00-scope-brief.md) SH-04 · [Acceptance checklist](acceptance-checklist.md) AC-06 · [PV output validation](pv-output-validation.md) · [Roadmap adoption](roadmap-adoption.md) |
+| Version | 1.1.0 |
+| Date | 2026-12-01 |
+| Phase | 03.8 (FR-PV-09, Must in v2.3) |
+| Decision | DEC-053 (superseded by DEC-054) |
+| Status | AC-06 fixed-tilt benchmark Met (`4.9919%`); active single-axis tracking admitted and validated in `docs/tracking-validation.md` |
+| Related | [Requirements](requirements.md) FR-PV-09 · [Scope](00-scope-brief.md) MVP-01 · [Acceptance checklist](acceptance-checklist.md) AC-06 · [Tracking validation](tracking-validation.md) · [PV output validation](pv-output-validation.md) · [Roadmap adoption](roadmap-adoption.md) |
 
 ## Selected fixed-tilt benchmark configuration
 
@@ -37,15 +37,7 @@ hourly inputs are documented in [`pvgis-ac-06-validation.md`](pvgis-ac-06-valida
 
 ## Current boundary
 
-Version 1 uses fixed-tilt arrays. Scenario array tilt and azimuth are explicit inputs, so a future
-orientation model can use declared geometry. Every shipped scenario keeps its tracker configuration
-disabled with zero axes. The engine does not calculate tracker geometry, movement, stow behavior,
-actuator energy, or tracking net gain. Tracker-only metrics MET-25 and MET-26 are unavailable; a
-configuration flag by itself cannot enable or imply those calculations.
-
-This boundary satisfies the reservation part of task 03.8. The 12-day comparison now meets the
-fixed-tilt numerical yield criterion; the signed AC-06 checklist still reads Pending until the
-author reviews the evidence and renews sign-off. See the [PVGIS comparison report](pvgis-ac-06-validation.md).
+Fixed tilt remains the default in [`tunis-typical-v1.json`](../scenarios/tunis-typical-v1.json), [`tunis-offgrid-v1.json`](../scenarios/tunis-offgrid-v1.json), and [`tunis-dust-v1.json`](../scenarios/tunis-dust-v1.json). Following AC-06 closure (`4.9919%` mean absolute daily bias <= `15%`), `DEC-054` admitted active single-axis roof tracking (and optional dual-axis ground-mount tracking) via [`tunis-tracking-v1.json`](../scenarios/tunis-tracking-v1.json), `resolveTrackerOrientation`, and [`tracking-validation.md`](tracking-validation.md). `MET-25` and `MET-26` remain gated behind `conditional:pv.tracker.enabled` so fixed-tilt scenarios never emit tracker metrics.
 
 ## Gate to tracker implementation
 

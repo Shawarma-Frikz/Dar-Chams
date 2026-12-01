@@ -253,6 +253,7 @@ const UNIT_LABELS = [
   ['_deg', '°'],
   ['_kw', 'kW'],
   ['_tnd', 'TND'],
+  ['_mps', 'm/s'],
   ['_w', 'W'],
   ['_m', 'm'],
 ];

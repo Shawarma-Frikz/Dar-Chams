@@ -269,6 +269,89 @@ function checkTariffBands(scenario: Scenario, issues: ConfigIssue[]): void {
   });
 }
 
+function checkTracker(scenario: Scenario, issues: ConfigIssue[]): void {
+  const { tracker } = scenario.pv;
+  const mode = tracker.mounting_mode;
+  if (!tracker.enabled) {
+    if (mode !== undefined && mode !== 'fixed') {
+      issues.push({
+        layer: 'scenario',
+        path: 'pv.tracker.mounting_mode',
+        code: 'relation.tracker-mode',
+        message: 'requires tracking to be enabled when mounting_mode is not fixed',
+        received: describeValue(mode),
+        expected: '"fixed" when pv.tracker.enabled is false',
+        hint: 'set pv.tracker.enabled to true and axes to 1 or 2, or use mounting_mode "fixed"',
+      });
+    }
+    return;
+  }
+
+  if (mode === 'fixed') {
+    issues.push({
+      layer: 'scenario',
+      path: 'pv.tracker.mounting_mode',
+      code: 'relation.tracker-mode',
+      message: 'contradicts pv.tracker.enabled because mounting_mode is fixed',
+      received: describeValue(mode),
+      expected: '"single_axis_roof" or "dual_axis_ground"',
+      hint: 'set mounting_mode to "single_axis_roof" for 1 axis or "dual_axis_ground" for 2 axes',
+    });
+  } else if (mode === 'single_axis_roof' && tracker.axes !== 1) {
+    issues.push({
+      layer: 'scenario',
+      path: 'pv.tracker.axes',
+      code: 'relation.tracker-axes',
+      message: 'must equal 1 for single_axis_roof mounting_mode',
+      received: describeValue(tracker.axes),
+      expected: '1',
+      hint: 'use axes: 1 with single_axis_roof, or switch mounting_mode to dual_axis_ground',
+    });
+  } else if (mode === 'dual_axis_ground' && tracker.axes !== 2) {
+    issues.push({
+      layer: 'scenario',
+      path: 'pv.tracker.axes',
+      code: 'relation.tracker-axes',
+      message: 'must equal 2 for dual_axis_ground mounting_mode',
+      received: describeValue(tracker.axes),
+      expected: '2',
+      hint: 'use axes: 2 with dual_axis_ground, or switch mounting_mode to single_axis_roof',
+    });
+  }
+
+  if (
+    tracker.min_tilt_deg !== undefined &&
+    tracker.max_tilt_deg !== undefined &&
+    tracker.min_tilt_deg > tracker.max_tilt_deg
+  ) {
+    issues.push({
+      layer: 'scenario',
+      path: 'pv.tracker.min_tilt_deg',
+      code: 'relation.tracker-tilt-limits',
+      message: 'exceeds pv.tracker.max_tilt_deg',
+      received: `${tracker.min_tilt_deg} > ${tracker.max_tilt_deg}`,
+      expected: 'min_tilt_deg <= max_tilt_deg',
+      hint: 'lower min_tilt_deg or raise max_tilt_deg so the mechanical tilt window is non-empty',
+    });
+  }
+
+  if (
+    tracker.min_azimuth_deg !== undefined &&
+    tracker.max_azimuth_deg !== undefined &&
+    tracker.min_azimuth_deg > tracker.max_azimuth_deg
+  ) {
+    issues.push({
+      layer: 'scenario',
+      path: 'pv.tracker.min_azimuth_deg',
+      code: 'relation.tracker-azimuth-limits',
+      message: 'exceeds pv.tracker.max_azimuth_deg',
+      received: `${tracker.min_azimuth_deg} > ${tracker.max_azimuth_deg}`,
+      expected: 'min_azimuth_deg <= max_azimuth_deg',
+      hint: 'lower min_azimuth_deg or raise max_azimuth_deg so the azimuth window is non-empty',
+    });
+  }
+}
+
 /** Returns every relational problem; an empty array means the document is coherent. */
 export function checkScenarioInvariants(scenario: Scenario): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
@@ -286,6 +369,7 @@ export function checkScenarioInvariants(scenario: Scenario): ConfigIssue[] {
   checkSiteTime(scenario, issues);
   checkBatteryWindow(scenario, issues);
   checkShadingProfile(scenario, issues);
+  checkTracker(scenario, issues);
   checkHousehold(scenario, issues);
   checkTariffBands(scenario, issues);
   return issues;

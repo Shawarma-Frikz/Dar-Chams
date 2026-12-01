@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 0.27.0 |
-| Date | 2026-11-19 |
-| Phase | 00–03.8, with DEC-053 reserving tracking behind AC-06 |
+| Version | 0.28.0 |
+| Date | 2026-12-01 |
+| Phase | 00–03.8 (reconciled for v2.3 tracking & low-voltage HIL via task 00.8) |
 | Owner | Author (sole developer) |
 
 A decision is recorded when it constrains later work, when a reasonable alternative was rejected, or when undoing it would be expensive. Entries are append-only; a changed decision is superseded by a new entry rather than edited.
@@ -13,7 +13,7 @@ A decision is recorded when it constrains later work, when a reasonable alternat
 
 0.22.0 adds DEC-048: an optional Open-Meteo source with a validated complete-snapshot cache boundary, deterministic synthetic fallback and visible provider failure records.
 0.23.0 adds DEC-049: a named isotropic-sky transposition model with separate POA components, configurable albedo and explicit approximation provenance.
-0.24.0 adds DEC-050: configured NOCT panel-temperature estimation, linear power temperature coefficient and separate required system derate. 0.25.0 adds DEC-051: PV/inverter component models, clipping accounting and a tenth energy-ledger term. 0.26.0 adds DEC-052: scenario-owned shading/soiling controls and a repeatable, explicitly synthetic paired experiment. 0.27.0 adds DEC-053: fixed tilt remains the v1 default; tracker behavior and its metrics are reserved until AC-06 closes.
+0.24.0 adds DEC-050: configured NOCT panel-temperature estimation, linear power temperature coefficient and separate required system derate. 0.25.0 adds DEC-051: PV/inverter component models, clipping accounting and a tenth energy-ledger term. 0.26.0 adds DEC-052: scenario-owned shading/soiling controls and a repeatable, explicitly synthetic paired experiment. 0.27.0 adds DEC-053: fixed tilt remains the v1 default; tracker behavior and its metrics are reserved until AC-06 closes. 0.28.0 adds DEC-054 and DEC-055: reconciles registers for v2.3 active single-axis tracking after AC-06 benchmark closure and low-voltage (<= 5V) HIL actuation under CON-15 (task 00.8).
 
 | ID | Decision | Status | Date |
 | --- | --- | --- | --- |
@@ -70,6 +70,8 @@ A decision is recorded when it constrains later work, when a reasonable alternat
 | DEC-051 | PV DC and inverter AC outputs with explicit clipping energy | Accepted | 2026-11-18 |
 | DEC-052 | Scenario-controlled shading and soiling with repeatable attribution | Accepted | 2026-11-18 |
 | DEC-053 | Reserve tracking behind the fixed-tilt AC-06 gate | Accepted | 2026-11-19 |
+| DEC-054 | Admit active single-axis tracking to v1 core after AC-06 closure | Accepted | 2026-12-01 |
+| DEC-055 | Admit low-voltage HIL actuation (<= 5V servos and tier proxies) and v2.3 slice | Accepted | 2026-12-01 |
 
 ---
 
@@ -636,4 +638,28 @@ Three supply terms and six demand terms. The three losses stay separate because 
 **Consequences.** FR-PV-09 stays outside the MVP gate. MET-25 and MET-26 remain defined for future reporting but are marked unavailable until a tracking model is admitted; a scenario flag alone cannot make them available. The tracker reservation is documented in `docs/tracker-reservation.md`; AC-06 evidence remains the prerequisite. Any future implementation must model orientation, stow behavior and actuator energy explicitly and compare net output against fixed tilt on identical inputs.
 
 **Revisit if** AC-06 is accepted with its required seasonal evidence and a new decision authorizes tracker implementation and verification.
+
+## DEC-054 · Admit active single-axis tracking to v1 core after AC-06 closure
+
+**Context.** DEC-053 reserved tracking behind AC-06 fixed-tilt yield validation. The 12-day, four-season PVGIS comparison in `docs/pvgis-ac-06-validation.md` recorded a 4.9919% mean absolute daily bias (well within the <= 15% threshold) with every day under 15%, and the author signed off AC-06 as Met. Roadmap v2.3 promotes active single-axis roof/pergola tracking (and optional dual-axis ground-mount scenarios) to v1 core (MVP-01, FR-PV-09).
+
+**Decision.** Promote FR-PV-09 from Should to Must and admit active solar tracking into the v1 engine (`fixed` default, `single_axis_roof`, and optional `dual_axis_ground`). Tracker geometry declares tilt/azimuth mechanical limits, deadband tolerance, night/high-wind stow conditions, and explicit actuator power (`actuator_power_w`) accounted as auxiliary/standby energy in the step ledger. Enable MET-25 and MET-26 behind `conditional:pv.tracker.enabled` once the tracker physics and fixed-vs-tracking validation report land.
+
+**Alternatives rejected.** Keep tracking deferred to post-v1 — leaves the physical 3D cutaway and Wokwi servo HIL loop static instead of demonstrating closed-loop solar tracking. Model ideal tracking with zero actuator cost and unbounded tilt — overstates net tracking yield and violates physical invariants.
+
+**Consequences.** Supersedes DEC-053's deferral clause while preserving fixed tilt as the default mode for existing scenarios (`tunis-typical-v1`, `tunis-offgrid-v1`, `tunis-dust-v1`). Requires scenario schema and invariant extensions (`03.1`), active tracker solver and dynamic POA wiring (`03.4`, `03.7`), expected clear-sky baseline plus loss attribution (`03.5`), tracker slew/stow events (`02.6`), and a fixed-vs-tracking validation report (`03.8`).
+
+**Revisit if** dual-axis ground-mount tracking requires additional horizon shading or wind-loading constraints beyond the bounded angle/stow model.
+
+## DEC-055 · Admit low-voltage HIL actuation (<= 5V servos and tier proxies) and v2.3 slice
+
+**Context.** DEC-026 and DEC-027 admitted the embedded track strictly as a sensor-only node (`FR-EMB-07`, `FR-EMB-08`, `CON-01`). Roadmap v2.3 introduces a low-voltage Hardware-in-the-Loop (HIL) lab (Phase 04A vertical slice and Phases 11–12) in which the ESP32 mirrors target panel tilt on a <= 5V micro-servo and mirrors priority load-shedding on 3 low-voltage Tier 1–3 LED/relay proxies, while keeping all energy accounting, forecasts, and dispatch decisions in the TypeScript engine.
+
+**Decision.** Supersede the sensor-only and display-only restrictions in DEC-026 and DEC-027 for strictly low-voltage HIL proxies. Update `FR-EMB-07` and `FR-EMB-08` to permit bounded low-voltage downlink commands (target tilt angle, stow mode, and Tier 1–3 proxy states with command expiry) and require default-off/stow boot behaviour. Add binding constraint `CON-15` ("Zero mains or high-voltage wiring; bench hardware and HIL actuators stay strictly <= 5V low-voltage with default-off/stow boot") and align `AC-36` and `AS-02`. Admit the Phase 04A rough vertical slice (Engine → 3D → Wokwi) and the 7th UI route (`Settings`) in Phase 09, while preserving the explicit security boundary that public-broker v1 downlinks are unauthenticated and require a long random topic prefix excluded from Git.
+
+**Alternatives rejected.** Keep the ESP32 purely read-only — prevents closing the tracking and load-shedding HIL verification loop in Wokwi and on the <= 5V bench. Permit mains relays or autonomous MCU dispatch — violates the claim gate, electrical safety gate (`CON-15`), and single-authority engine contract (`DEC-002`).
+
+**Consequences.** Updates `docs/requirements.md` (`FR-EMB-07`, `FR-EMB-08`, `CON-01`, `CON-15`), `docs/00-scope-brief.md` (§5, §6.7, §8), and `docs/acceptance-checklist.md` (`AC-36` + renewed SHA-256 digest), completing Task 00.8 before any HIL firmware or bridge code is written.
+
+**Revisit if** any post-v1 phase connects to a real solar panel or battery, which remains blocked until an electrical safety review (`12.4`) and separate project proposal are approved.
 

@@ -81,6 +81,16 @@ _Generated from [`scenario.schema.json`](../scenarios/scenario.schema.json) by `
 | `pv.tracker` | object | Yes | — |
 | `pv.tracker.enabled` | boolean | Yes | — |
 | `pv.tracker.axes` | `0` or `1` or `2` | Yes | count |
+| `pv.tracker.mounting_mode` | `fixed` or `single_axis_roof` or `dual_axis_ground` | No | — |
+| `pv.tracker.min_tilt_deg` | number, ≥ 0, ≤ 90 | No | ° |
+| `pv.tracker.max_tilt_deg` | number, ≥ 0, ≤ 90 | No | ° |
+| `pv.tracker.min_azimuth_deg` | number, ≥ 0, < 360 | No | ° |
+| `pv.tracker.max_azimuth_deg` | number, ≥ 0, < 360 | No | ° |
+| `pv.tracker.deadband_deg` | number, ≥ 0, ≤ 15 | No | ° |
+| `pv.tracker.stow_tilt_deg` | number, ≥ 0, ≤ 90 | No | ° |
+| `pv.tracker.stow_wind_mps` | number, > 0, ≤ 60 | No | m/s |
+| `pv.tracker.actuator_power_w` | number, ≥ 0, ≤ 5000 | No | W |
+| `pv.tracker.idle_power_w` | number, ≥ 0, ≤ 500 | No | W |
 | `inverter` | object | Yes | — |
 | `inverter.rated_ac_kw` | number, > 0 | Yes | kW |
 | `inverter.efficiency` | number, > 0, ≤ 1 | Yes | fraction [0, 1] |

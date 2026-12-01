@@ -75,9 +75,24 @@ export type {
 export {
   calculateInverterOutput,
   calculatePvOutput,
+  calculatePvSystemStep,
   createInverterModel,
   createPvModel,
+  estimateClearSkyIrradiance,
 } from './solar/pv-output.ts';
+export type {
+  ClearSkyIrradiance,
+  PvLossBreakdown,
+  PvSystemStepInput,
+  PvSystemStepOutput,
+} from './solar/pv-output.ts';
+export { DEFAULT_TRACKER_PARAMETERS, resolveTrackerOrientation } from './solar/tracker.ts';
+export type {
+  TrackerInput,
+  TrackerOrientation,
+  TrackerOutput,
+  TrackerStowReason,
+} from './solar/tracker.ts';
 export type {
   SolarCoordinates,
   SolarDay,
@@ -192,5 +207,7 @@ export type {
   TimestepMinutes,
   TimeWindow,
   Tracker,
+  TrackerMountingMode,
+  TrackerOptions,
   Weather,
 } from './config/scenario.ts';

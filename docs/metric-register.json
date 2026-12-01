@@ -326,10 +326,9 @@
       "decimals": 0,
       "classes": ["S"],
       "inputs": [],
-      "source": "Energy consumed by tracker actuators, from the configured axis count and actuation profile (FR-PV-09).",
-      "availability": "disabled:tracking.ac_06.accepted",
-      "reason": "No tracker actuator-energy model is implemented; AC-06 fixed-tilt yield validation and a follow-on tracker decision are prerequisites.",
-      "notes": "Reserved for a future admitted tracker model; configuration alone does not provide actuator-energy calculations. Do not report before AC-06 is accepted."
+      "source": "Energy consumed by tracker actuators during slew and idle steps, from the configured mounting mode, deadband, stow rules and actuator power (FR-PV-09, DEC-054).",
+      "availability": "conditional:pv.tracker.enabled",
+      "notes": "Zero for fixed arrays; accounted as auxiliary/standby demand in the step energy ledger when pv.tracker.enabled is true."
     },
     {
       "id": "MET-26",
@@ -340,10 +339,9 @@
       "decimals": 1,
       "classes": ["D"],
       "inputs": ["MET-14", "MET-25"],
-      "source": "Additional harvest minus actuator energy, divided by fixed-tilt harvest.",
-      "availability": "disabled:tracking.ac_06.accepted",
-      "reason": "No tracking-yield calculation is implemented; AC-06 fixed-tilt yield validation and a follow-on tracker decision are prerequisites.",
-      "notes": "Reserved for a future admitted tracker model; no tracking-yield calculation exists. Do not report before AC-06 is accepted."
+      "source": "Additional AC harvest relative to paired fixed-tilt baseline minus tracker actuator energy, divided by fixed-tilt harvest (FR-PV-09, DEC-054).",
+      "availability": "conditional:pv.tracker.enabled",
+      "notes": "Available when pv.tracker.enabled is true against a paired fixed-tilt baseline run on identical site, weather and system settings."
     },
     {
       "id": "MET-27",

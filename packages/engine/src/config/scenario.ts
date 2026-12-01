@@ -41,8 +41,24 @@ export interface Simulation {
   readonly default_speed_multiplier: number;
 }
 
+export type TrackerMountingMode = 'fixed' | 'single_axis_roof' | 'dual_axis_ground';
+
+export interface TrackerOptions {
+  readonly mounting_mode?: TrackerMountingMode;
+  readonly min_tilt_deg?: number;
+  readonly max_tilt_deg?: number;
+  readonly min_azimuth_deg?: number;
+  readonly max_azimuth_deg?: number;
+  readonly deadband_deg?: number;
+  readonly stow_tilt_deg?: number;
+  readonly stow_wind_mps?: number;
+  readonly actuator_power_w?: number;
+  readonly idle_power_w?: number;
+}
+
 export type Tracker =
-  { readonly enabled: false; readonly axes: 0 } | { readonly enabled: true; readonly axes: 1 | 2 };
+  | ({ readonly enabled: false; readonly axes: 0 } & TrackerOptions)
+  | ({ readonly enabled: true; readonly axes: 1 | 2 } & TrackerOptions);
 
 /** Optional daily shading schedule; times are interpreted in the site timezone. */
 export interface ShadingProfile {

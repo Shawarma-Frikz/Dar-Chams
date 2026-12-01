@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1.0 |
-| Date | 2026-11-18 |
-| Phase | 01 (task 01.6); EXP-001 records the controlled phase-03.7 shading/soiling response |
-| Records | 1 |
+| Version | 1.2.0 |
+| Date | 2026-12-01 |
+| Phase | 01 (task 01.6); EXP-001 records phase-03.7 shading/soiling response; EXP-002 records phase-03.8 fixed vs. single-axis tracking comparison |
+| Records | 2 |
 | Checked by | `node scripts/check-docs.mjs` |
 | Related | [Data provenance](data-provenance.md) · [Metric register](metric-register.json) · [Decision log](decision-log.md) · AC-02, AC-09, AC-11, AC-33 |
 
@@ -67,6 +67,21 @@ order. `check-docs` rejects a record that omits one.
 - Decision: DEC-052
 
 The runner and assumptions are documented in [shading/soiling validation](shading-soiling-validation.md).
+
+## EXP-002 · Does single-axis roof tracking increase net AC energy after actuator consumption?
+
+- Date: 2026-12-01
+- Question: Does bounded single-axis roof tracking (5–60 deg tilt, 2 deg deadband, 10 deg night/wind stow, 15 W active / 1 W idle actuator) deliver positive net AC yield over fixed 30-degree tilt across clear, cloudy, hot, and dusty/shaded days?
+- Hypothesis: Single-axis roof tracking improves net AC yield after subtracting actuator energy across all five cases, with the largest relative gain on clear winter solstice where sun elevation diverges most from 30 degrees.
+- Scenario: scenarios/tunis-tracking-v1.json
+- Seed: 20260621
+- Engine: dar-chams-engine 0.1.0
+- Metrics: MET-12, MET-13, MET-14, MET-25, MET-26
+- Result: hypothesis confirmed across all five 24-hour cases. Net AC energy (gross AC minus actuator energy) rose from 12.481 kWh to 14.366 kWh (+15.10%, 34.50 Wh actuator) on clear winter solstice; 19.839 kWh to 21.788 kWh (+9.83%, 55.50 Wh actuator) on clear summer solstice; 9.454 kWh to 10.374 kWh (+9.73%) on cloudy summer; 18.765 kWh to 20.601 kWh (+9.79%) at 42 C ambient; and 16.289 kWh to 17.937 kWh (+10.12%) under 12% soiling and 40% afternoon shading.
+- Artefact: runs/exp-002/summary.json
+- Decision: DEC-054
+
+The paired runner and assumptions are documented in [tracking validation](tracking-validation.md).
 
 The template below is a format illustration and is not counted as a record.
 

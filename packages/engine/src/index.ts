@@ -133,12 +133,14 @@ export type { BatteryChemistry, BatteryDegradationSpec, BatterySpec } from './ba
 export {
   BALANCE_TERMS,
   BALANCE_TOLERANCE_WH,
+  DAILY_BALANCE_TOLERANCE_WH,
   BalanceError,
   assertBalanced,
+  balanceDay,
   balanceStep,
   inverterConversionLoss,
 } from './balance/balance.ts';
-export type { BalanceTerm, StepBalance, StepTerms } from './balance/balance.ts';
+export type { BalanceTerm, DailyBalance, StepBalance, StepTerms } from './balance/balance.ts';
 
 export type {
   ApplianceDispatch,

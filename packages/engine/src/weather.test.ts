@@ -1,11 +1,28 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { createStepGrid, parseInstant } from './index.ts';
-import type { WeatherQuery } from './simulation/interfaces.ts';
+import {
+  balanceDay,
+  calculatePvSystemStep,
+  createStepGrid,
+  parseInstant,
+  stepAt,
+  wattHours,
+} from './index.ts';
+import type { Scenario, StepTerms, WeatherQuery } from './index.ts';
 import {
   createOpenMeteoWeatherSource,
   createSyntheticWeather,
   MemoryWeatherCache,
 } from './weather.ts';
+
+const TYPICAL_SCENARIO = JSON.parse(
+  readFileSync(
+    join(fileURLToPath(new URL('../../../scenarios', import.meta.url)), 'tunis-typical-v1.json'),
+    'utf8',
+  ),
+) as Scenario;
 
 const query = (): WeatherQuery => ({
   site: {
@@ -120,6 +137,84 @@ describe('Open-Meteo weather adapter', () => {
     }).read(input);
     expect(corrupt.source).toBe('synthetic');
     expect(corrupt.frames).toEqual(first.frames);
+    expect(corrupt.fallbackEvent).toMatchObject({
+      kind: 'weather-fallback',
+      from: 'open-meteo',
+      to: 'synthetic',
+    });
+    expect(corrupt.fallbackEvent?.reason).toContain('offline');
+  });
+
+  it('closes the AC-01 step and aggregate energy balance across cached, empty-cache, and corrupt-cache fallbacks (AC-22)', async () => {
+    const input = query();
+    const cache = new MemoryWeatherCache();
+    await createOpenMeteoWeatherSource({
+      cache,
+      fetch: async () => jsonResponse(providerResponse(input)),
+    }).read(input);
+
+    const cachedFallback = await createOpenMeteoWeatherSource({
+      cache,
+      fetch: async () => {
+        throw new Error('provider unreachable');
+      },
+    }).read(input);
+    const emptyFallback = await createOpenMeteoWeatherSource({
+      cache: new MemoryWeatherCache(),
+      fetch: async () => {
+        throw new Error('provider unreachable');
+      },
+    }).read(input);
+    const corruptFallback = await createOpenMeteoWeatherSource({
+      cache: {
+        read: async () => ({ key: 'corrupt', frames: 'not-an-array' }),
+        write: async () => undefined,
+      },
+      fetch: async () => {
+        throw new Error('provider unreachable');
+      },
+    }).read(input);
+
+    expect(cachedFallback.source).toBe('cached');
+    expect(cachedFallback.frames.every((frame) => frame.provenance === 'X')).toBe(true);
+    expect(cachedFallback.fallbackEvent?.to).toBe('cached');
+
+    expect(emptyFallback.source).toBe('synthetic');
+    expect(emptyFallback.frames.every((frame) => frame.provenance === 'S')).toBe(true);
+    expect(emptyFallback.fallbackEvent?.to).toBe('synthetic');
+
+    expect(corruptFallback.source).toBe('synthetic');
+    expect(corruptFallback.frames.every((frame) => frame.provenance === 'S')).toBe(true);
+    expect(corruptFallback.fallbackEvent?.to).toBe('synthetic');
+
+    for (const weatherResult of [cachedFallback, emptyFallback, corruptFallback]) {
+      const terms: StepTerms[] = weatherResult.frames.map((frame, index) => {
+        const step = stepAt(input.grid, index);
+        const pvStep = calculatePvSystemStep({
+          system: TYPICAL_SCENARIO.pv,
+          inverter: TYPICAL_SCENARIO.inverter,
+          step,
+          site: TYPICAL_SCENARIO.site,
+          weather: frame,
+          systemDerate: 1,
+        });
+        const netWh = pvStep.losses.netDeliveredEnergyWh;
+        return {
+          pv: pvStep.pv.dcEnergy,
+          gridImport: wattHours(Math.max(0, -netWh)),
+          batteryDischarge: wattHours(0),
+          load: wattHours(Math.max(0, netWh)),
+          batteryCharge: wattHours(0),
+          gridExport: wattHours(0),
+          conversionLoss: pvStep.losses.conversionLoss,
+          clippingLoss: pvStep.losses.clippingLoss,
+          batteryLoss: wattHours(0),
+          standbyLoss: pvStep.losses.auxiliaryEnergy,
+        };
+      });
+      const settled = balanceDay(terms);
+      expect(settled.balanced).toBe(true);
+    }
   });
 
   it('turns HTTP and malformed-data failures into visible fallback without partial frames', async () => {

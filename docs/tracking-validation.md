@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Date | 2026-12-01 |
-| Phase | 03.7, 03.8 (FR-PV-09, MVP-01) |
+| Phase | v2.3 `03.7`–`03.8` (`FR-PV-09`, `MVP-01`); follows older `03.8` fixed-tilt `AC-06` closure |
 | Decision | DEC-054 |
 | Reproduce | `node scripts/run-tracking-validation.mjs` |
 | Related | [Acceptance checklist](acceptance-checklist.md) AC-06 · [PVGIS AC-06 report](pvgis-ac-06-validation.md) · [Experiment log](experiment-log.md) EXP-002 |

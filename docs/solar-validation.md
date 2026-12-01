@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 |
-| Date | 2026-11-17 |
+| Version | 1.1.0 |
+| Date | 2026-12-01 |
 | Task | 03.2 |
 | Implementation | SunCalc 2.1.4 (MIT), engine API `solarPositionAt` and `solarDayForSiteDate` |
 | Automated proof | `npm run test -- --run packages/engine/src/solar/solar.test.ts` |
@@ -23,8 +23,7 @@ cardinal meridian direction (south in the northern hemisphere, north in the sout
 | Paris, France | 48.8566, 2.3522 | `Europe/Paris` | 08:02 | 12:35 | 17:08 | 22.1° | 180° |
 | Sydney, Australia | −33.8688, 151.2093 | `Australia/Sydney` | 05:42 | 12:40 | 19:37 | 75.1° | 0° |
 
-The test allows ±2 minutes for each rounded event time, ±0.5° for noon azimuth and the nearest
-0.1° for elevation. The source pages are [Tunis](https://www.timeanddate.com/astronomy/tunisia/tunis),
+The test explicitly enforces AC-05 (`±2` minutes for sunrise, solar noon, and sunset; `±0.5°` for noon azimuth and noon elevation against the 0.1°-rounded Timeanddate tables). The source pages are [Tunis](https://www.timeanddate.com/astronomy/tunisia/tunis),
 [Paris](https://www.timeanddate.com/astronomy/france/paris), and
 [Sydney](https://www.timeanddate.com/astronomy/australia/sydney); the date-specific table is
 retained in the Vitest fixtures so verification never depends on a live service.
@@ -48,5 +47,6 @@ This proves the solar geometry calculation contract. The separate phase-03.4 POA
 uses this geometry in its named approximation; irradiance transposition validation lives in
 [`irradiance-validation.md`](irradiance-validation.md). This solar test does not validate array
 output, thermal derating or PV yield; shading/soiling response is independently covered by
-[`shading-soiling-validation.md`](shading-soiling-validation.md), and PVGIS yield calibration
-remains future work.
+[`shading-soiling-validation.md`](shading-soiling-validation.md), fixed-tilt PVGIS yield consistency is
+recorded in [`pvgis-ac-06-validation.md`](pvgis-ac-06-validation.md), and fixed-vs-tracking yield
+validation lives in [`tracking-validation.md`](tracking-validation.md).

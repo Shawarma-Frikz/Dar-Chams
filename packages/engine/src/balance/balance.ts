@@ -180,6 +180,52 @@ export function assertBalanced(terms: StepTerms, stepIndex: number): StepBalance
 }
 
 /**
+ * Daily signed-sum residual bound per AC-01: 1e-4 kWh = 0.1 Wh.
+ */
+export const DAILY_BALANCE_TOLERANCE_WH = 0.1;
+
+export interface DailyBalance {
+  readonly stepCount: number;
+  readonly supplyWh: number;
+  readonly demandWh: number;
+  readonly residualWh: number;
+  readonly maxAbsStepResidualWh: number;
+  readonly toleranceWh: number;
+  readonly balanced: boolean;
+}
+
+/**
+ * Settles a full site-day (or run segment) of steps and checks both per-step
+ * closure and the daily cumulative residual bound (`±0.1 Wh` / `±1e-4 kWh`).
+ */
+export function balanceDay(steps: readonly StepTerms[]): DailyBalance {
+  let supplyWh = 0;
+  let demandWh = 0;
+  let residualWh = 0;
+  let maxAbsStepResidualWh = 0;
+  let allStepsBalanced = true;
+
+  for (const stepTerms of steps) {
+    const settled = balanceStep(stepTerms);
+    supplyWh += settled.supplyWh;
+    demandWh += settled.demandWh;
+    residualWh += settled.residualWh;
+    maxAbsStepResidualWh = Math.max(maxAbsStepResidualWh, Math.abs(settled.residualWh));
+    if (!settled.balanced) allStepsBalanced = false;
+  }
+
+  return {
+    stepCount: steps.length,
+    supplyWh,
+    demandWh,
+    residualWh,
+    maxAbsStepResidualWh,
+    toleranceWh: DAILY_BALANCE_TOLERANCE_WH,
+    balanced: allStepsBalanced && Math.abs(residualWh) <= DAILY_BALANCE_TOLERANCE_WH,
+  };
+}
+
+/**
  * The DC energy the inverter consumed beyond the AC energy it delivered:
  * `acEnergy × (1 / efficiency - 1)`. A producer calls it once per path that
  * crosses the inverter — PV production, battery discharge, battery charge — and

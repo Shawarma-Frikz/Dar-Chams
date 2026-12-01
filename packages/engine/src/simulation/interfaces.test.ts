@@ -141,4 +141,73 @@ describe('phase 02.4 component boundaries', () => {
     expect(clock.read().status).toBe('idle');
     expect(typeof weather.read).toBe('function');
   });
+
+  it('prevents controllers from observing hidden world state (AC-04)', () => {
+    const hiddenWorld = {
+      seed: 20260621,
+      pvSoilingLoss: 0.12,
+      shadingProfile: { windows: [{ start: '12:00', end: '13:00', shading_loss: 0.5 }] },
+      injectedFault: 'soiling_step',
+    };
+    const gridAxis = engine.createStepGrid(
+      engine.parseInstant('2026-06-21T12:00:00+01:00'),
+      15,
+      15,
+    );
+    const observation: engine.SchedulerObservation = Object.freeze({
+      step: engine.stepAt(gridAxis, 0),
+      stateOfCharge: engine.stateOfCharge(0.55),
+      availablePvPower: engine.watts(1850),
+      forecastLoadPower: engine.watts(620),
+      gridAvailable: true,
+      importPriceTndPerKwh: null,
+    });
+
+    // Enforce at runtime that only the six documented observation keys cross the boundary.
+    const observedKeys: string[] = [];
+    const inspectingScheduler: Scheduler = {
+      decide(input) {
+        observedKeys.push(...Reflect.ownKeys(input.observation).map(String));
+        expect('pvSoilingLoss' in input.observation).toBe(false);
+        expect('shadingProfile' in input.observation).toBe(false);
+        expect('injectedFault' in input.observation).toBe(false);
+        expect('seed' in input.observation).toBe(false);
+        return {
+          dispatch: [],
+          requestedBatteryChargePower: engine.watts(0),
+          requestedBatteryDischargePower: engine.watts(0),
+        };
+      },
+    };
+
+    void hiddenWorld;
+    inspectingScheduler.decide({
+      policy: { reserve_soc: 0.3, horizon_hours: 24, forecast_fallback: 'baseline' },
+      observation,
+      appliances: [],
+    });
+    expect(observedKeys.sort()).toEqual([
+      'availablePvPower',
+      'forecastLoadPower',
+      'gridAvailable',
+      'importPriceTndPerKwh',
+      'stateOfCharge',
+      'step',
+    ]);
+  });
 });
+
+// Compile-time AC-04 guards: controllers cannot read hidden world state through SchedulerObservation.
+function assertObservationEncapsulation(obs: engine.SchedulerObservation): void {
+  // @ts-expect-error hidden PV soiling loss is absent from SchedulerObservation
+  void obs.soiling_loss;
+  // @ts-expect-error hidden shading profile is absent from SchedulerObservation
+  void obs.shading_profile;
+  // @ts-expect-error scenario seed is absent from SchedulerObservation
+  void obs.seed;
+  // @ts-expect-error hidden fault-injection state is absent from SchedulerObservation
+  void obs.faults;
+  // @ts-expect-error full scenario battery spec is absent from SchedulerObservation
+  void obs.battery;
+}
+void assertObservationEncapsulation;

@@ -164,12 +164,15 @@ with the engine and not only with the application.
 | `BatteryDegradationSpec` | type | Optional annual capacity-fade proxy metadata explicitly marked `approximation: true` and `isRemainingUsefulLife: false` |
 | `BatterySpec` | type | Immutable active battery specification with canonical W/Wh/SOC and display kW/kWh quantities |
 | `BALANCE_TERMS` | const | The ten term names in supply-then-demand order, including separate inverter `conversionLoss` and `clippingLoss` |
-| `BALANCE_TOLERANCE_WH` | const | `1e-6`; the absolute, inclusive bound on the residual in watt-hours |
+| `BALANCE_TOLERANCE_WH` | const | `1e-6`; the absolute, inclusive bound on the per-step residual in watt-hours |
+| `DAILY_BALANCE_TOLERANCE_WH` | const | `0.1`; the `1e-4 kWh` (`0.1 Wh`) daily cumulative residual bound for AC-01 |
 | `BalanceError` | class | `Error` subclass carrying the step index, supply, demand, residual and tolerance |
 | `assertBalanced` | function | Settles a step and throws `BalanceError` when the residual exceeds the tolerance |
+| `balanceDay` | function | Settles all steps in a site-day segment and checks both per-step and daily cumulative closure |
 | `balanceStep` | function | Sums the ten magnitudes into supply and demand and returns the signed residual and the balance decision |
 | `inverterConversionLoss` | function | AC energy × (1 / efficiency − 1); the DC energy an inverter consumed beyond what it delivered |
 | `BalanceTerm` | type | One of the ten ledger term names |
+| `DailyBalance` | type | Step count, cumulative supply/demand/residual, max step residual and daily balance decision |
 | `StepBalance` | type | Supply, demand, signed residual, tolerance and `balanced` |
 | `StepTerms` | type | One non-negative watt-hour magnitude per ledger term |
 | `ApplianceDispatch` | type | Scheduler decision for one appliance ID |

@@ -58,7 +58,7 @@ The default scenario is [`scenarios/tunis-typical-v1.json`](../scenarios/tunis-t
 | Weather | Open-Meteo forecast, ERA5 archive, cached, synthetic fallback | Deterministic when seeded |
 | Tariff | Structure defined, values unverified (`null`) | Economic metrics stay disabled until cited |
 
-All values live in the scenario file, not in engine code. Each file validates against [`scenarios/scenario.schema.json`](../scenarios/scenario.schema.json) and the relational checks in `scripts/validate-scenarios.mjs`. Two controlled variants exist beside the default: `tunis-offgrid-v1` (off-grid sizing and no grid exchange) and `tunis-dust-v1` (12% soiling, one variable changed) — see [scenario conventions](../scenarios/README.md). Assumptions are design choices, not measurements — see [data provenance](data-provenance.md).
+All values live in the scenario file, not in engine code. Each file validates against [`scenarios/scenario.schema.json`](../scenarios/scenario.schema.json) and the relational checks in `scripts/validate-scenarios.mjs`. Three controlled variants exist beside the default: `tunis-offgrid-v1` (off-grid sizing and no grid exchange), `tunis-dust-v1` (12% soiling, one variable changed) and `tunis-tracking-v1` (single-axis roof tracking, one variable changed) — see [scenario conventions](../scenarios/README.md). Assumptions are design choices, not measurements — see [data provenance](data-provenance.md).
 
 ---
 
@@ -240,10 +240,10 @@ These are assumptions, not obligations. The binding constraints derived from the
 | Task | Artifact | Status |
 | --- | --- | --- |
 | 00.1 Product statement | [`README.md`](../README.md), [`report/01`](report/01-product-statement.md) | Done |
-| 00.2 Operating scenario | [`scenarios/`](../scenarios/README.md) — schema plus three validated scenarios | Done |
+| 00.2 Operating scenario | [`scenarios/`](../scenarios/README.md) — schema plus four validated scenarios | Done |
 | 00.3 MVP boundary | §6 of this document | Done |
 | 00.4 Requirements register | [`requirements.md`](requirements.md) | Done |
-| 00.5 Simulation truth and limits | [`data-provenance.md`](data-provenance.md), [`metric-register.json`](metric-register.json) — 97 registered metrics, generated tables, machine check | Done; class M activated for bench channels only (DEC-027); UI enforcement verified in phases 09–10 |
+| 00.5 Simulation truth and limits | [`data-provenance.md`](data-provenance.md), [`metric-register.json`](metric-register.json) — 101 registered metrics, generated tables, machine check | Done; class M activated for bench channels only (DEC-027); UI enforcement verified in phases 09–10 |
 | 00.6 Success criteria | [`acceptance-checklist.md`](acceptance-checklist.md) | Done; provisional thresholds frozen before the final experiment |
 | 00.7 Decision log | [`decision-log.md`](decision-log.md) | Done |
 | Addendum 2026-11-16 | Embedded sensing track: §6.7, §10 of the requirements register, DEC-026 – DEC-028, AC-29 – AC-37, register v1.1.0 | Done; phases 12–16 deliver the evidence |

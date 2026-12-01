@@ -114,7 +114,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-00">
       <div class="phase-head">
         <div class="phase-no">00</div>
-        <div><p class="eyebrow">PHASE 00 · Week 1 · 00.1–00.7 COMPLETED · 00.8 ACTION REQUIRED</p><h2>Project definition &amp; engineering decisions</h2><p class="phase-desc">Lock what Dar Chams is, what it is not, and keep registers synchronized with the v2.3 tracking and low-voltage HIL scope.</p></div>
+        <div><p class="eyebrow">PHASE 00 · Week 1 · COMPLETED (00.1–00.8)</p><h2>Project definition &amp; engineering decisions</h2><p class="phase-desc">Lock what Dar Chams is, what it is not, and keep registers synchronized with the v2.3 tracking and low-voltage HIL scope.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Scope brief, requirements register, decision log, provenance register, signed checklist, three scenarios</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -125,7 +125,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
         <tr><td class="task-id">00.5</td><td><strong>Define simulation truth and limits</strong><p>Distinguish simulated, forecast, measured (bench only), and derived values in code and UI via <code>docs/metric-register.json</code>.</p></td><td><span class="done-label">DONE WHEN</span><p>Every displayed metric has a source/type label and unit, and <code>scripts/check-provenance.mjs</code> passes.</p></td></tr>
         <tr><td class="task-id">00.6</td><td><strong>Set success criteria</strong><p>Define measurable MVP targets: energy-balance closure, deterministic replay, tracking yield gain, load-shedding priority preservation, forecast error reporting, and HIL parity.</p></td><td><span class="done-label">DONE WHEN</span><p>Signed acceptance checklist verifies under <code>scripts/check-acceptance.mjs</code>.</p></td></tr>
         <tr><td class="task-id">00.7</td><td><strong>Create a decision log</strong><p>Record decisions on framework, units, timestep, tracking mode, battery model, 3D approach, persistence, optimization, and HIL boundaries.</p></td><td><span class="done-label">DONE WHEN</span><p><code>scripts/check-decisions.mjs</code> confirms every entry carries rejected alternatives.</p></td></tr>
-        <tr class="action-row"><td class="task-id">00.8</td><td><strong>Reconcile registers for v2.3 tracking &amp; low-voltage HIL <span class="action-badge">Required before HIL</span></strong><p>Amend <code>docs/decision-log.md</code> with new entries superseding the sensor-only portions of <code>DEC-026</code>/<code>DEC-027</code> and promoting single-axis tracking to v1. Update <code>FR-EMB-07</code> and <code>FR-EMB-08</code> to permit bounded low-voltage servo and tier-proxy downlinks. Add explicit constraint <code>CON-15</code> ("Zero mains or high-voltage wiring; bench hardware strictly &lt;= 5V low-voltage") so scripts can verify it. Update <code>AC-36</code> and renew the content digest in <code>docs/acceptance-checklist.md</code>.</p></td><td><span class="done-label">DONE WHEN</span><p><code>npm run verify</code> passes with zero contradictions across <code>check-requirements</code>, <code>check-decisions</code>, <code>check-acceptance</code>, and <code>check-provenance</code>.</p></td></tr>
+        <tr class="action-row"><td class="task-id">00.8</td><td><strong>Reconcile registers for v2.3 tracking &amp; low-voltage HIL <span class="done-label">Completed</span></strong><p>Amend <code>docs/decision-log.md</code> with new entries superseding the sensor-only portions of <code>DEC-026</code>/<code>DEC-027</code> and promoting single-axis tracking to v1. Update <code>FR-EMB-07</code> and <code>FR-EMB-08</code> to permit bounded low-voltage servo and tier-proxy downlinks. Add explicit constraint <code>CON-15</code> ("Zero mains or high-voltage wiring; bench hardware strictly &lt;= 5V low-voltage") so scripts can verify it. Update <code>AC-36</code> and renew the content digest in <code>docs/acceptance-checklist.md</code>.</p></td><td><span class="done-label">DONE WHEN</span><p><code>npm run verify</code> passes with zero contradictions across <code>check-requirements</code>, <code>check-decisions</code>, <code>check-acceptance</code>, and <code>check-provenance</code>.</p></td></tr>
       </tbody></table></div>
     </section>
 
@@ -148,7 +148,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-02">
       <div class="phase-head">
         <div class="phase-no">02</div>
-        <div><p class="eyebrow">PHASE 02 · Weeks 2–3 · IN PROGRESS (02.1–02.3 DONE · 02.4–02.7 REMAIN)</p><h2>System model &amp; energy mathematics</h2><p class="phase-desc">Complete the numerical heart of Dar Chams before building PV, storage, and the vertical slice.</p></div>
+        <div><p class="eyebrow">PHASE 02 · Weeks 2–3 · COMPLETED</p><h2>System model &amp; energy mathematics</h2><p class="phase-desc">Complete the numerical heart of Dar Chams before building PV, storage, and the vertical slice.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Deterministic energy engine core with unit &amp; property tests</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -165,7 +165,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-03">
       <div class="phase-head">
         <div class="phase-no">03</div>
-        <div><p class="eyebrow">PHASE 03 · Weeks 4–5 (2 Weeks)</p><h2>Solar generation, tracking &amp; synthetic weather</h2><p class="phase-desc">Estimate PV production from solar position, single-axis roof/pergola tracking (plus optional ground-mount dual-axis), deterministic synthetic/cached weather, and explicit expected-vs-actual loss breakdown. Live Open-Meteo integration is intentionally deferred to Phase 07 so Phase 03 stays fast and offline-first.</p></div>
+        <div><p class="eyebrow">PHASE 03 · Weeks 4–5 (2 Weeks) · COMPLETED (03.1–03.8; headless weather adapter ready for 07.1)</p><h2>Solar generation, tracking &amp; synthetic weather</h2><p class="phase-desc">Estimate PV production from solar position, single-axis roof/pergola tracking (plus optional ground-mount dual-axis), deterministic synthetic/cached weather, and explicit expected-vs-actual loss breakdown. The headless Open-Meteo adapter is implemented behind the weather port for offline verification; live browser HTTP + persistent IndexedDB integration remains in Phase 07 (07.1).</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>PV + sun-tracker model, synthetic/cached weather loader, loss-breakdown traces</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -183,7 +183,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-04">
       <div class="phase-head">
         <div class="phase-no">04</div>
-        <div><p class="eyebrow">PHASE 04 · Week 6</p><h2>Battery, inverter, grid &amp; storage</h2><p class="phase-desc">Represent storage constraints (SOC and stored kWh), priority reserve thresholds, and conversion losses cleanly.</p></div>
+        <div><p class="eyebrow">PHASE 04 · Week 6 · IN PROGRESS (04.1 DONE · 04.2–04.5 REMAIN)</p><h2>Battery, inverter, grid &amp; storage</h2><p class="phase-desc">Represent storage constraints (SOC and stored kWh), priority reserve thresholds, and conversion losses cleanly.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Battery and power-conversion models</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>

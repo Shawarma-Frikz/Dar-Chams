@@ -63,7 +63,7 @@ describe('solar geometry', () => {
       expect(localMinute(day.solar_noon, fixture.site.timezone)).toBe(fixture.noon);
 
       const position = solarPositionAt(day.solar_noon, fixture.site);
-      expect(position.elevation_deg).toBeCloseTo(fixture.elevation, 0);
+      expect(Math.abs(position.elevation_deg - fixture.elevation)).toBeLessThanOrEqual(0.5);
       const azimuthError = Math.abs(position.azimuth_deg - fixture.noonAzimuth);
       expect(Math.min(azimuthError, 360 - azimuthError)).toBeLessThanOrEqual(0.5);
     }

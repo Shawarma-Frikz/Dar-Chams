@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.9.0 |
+| Version | 2.0.0 |
 | Date | 2026-12-01 |
-| Phase | 00.8, 01, 02 and 03 complete for Roadmap v2.3; ready to start Phase 04 |
+| Phase | 00.1–00.8, 01, 02, 03 and 04.1 complete against Roadmap v2.3 |
 | Authority | [Dar Chams Final Prototype (v2.3)](../Dar%20Chams%20-%20The%20final%20prototype.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
 | Decision | DEC-041–DEC-055 |
 
@@ -15,6 +15,20 @@ The Dar Chams roadmap adds useful specificity to the existing project: physical 
 - The deterministic, offline-capable TypeScript engine remains the source of truth. The root package and repository, `@dar-chams/engine`, static export, IndexedDB direction, scenario schema, provenance register, append-only decision log, signed acceptance checklist and machine checks remain in place.
 - The app remains simulation-first. No real plant is monitored or controlled, weather services remain optional, and sensor or Wokwi observations never become measurements of PV or battery state by implication.
 - The existing task IDs and phase gates remain the schedule. The Dar Chams roadmap enriches their definitions; it does not replace evidence already recorded for phases 00, 01, 02.1–02.7 or 03.1–03.7. Task 02.4 establishes UI-free typed component ports; task 02.5 adds a deterministic fixed-step clock and seeded random stream; task 02.6 adds deterministic, typed state-transition events; task 02.7 guards finite/non-negative energy and keeps calculated battery SOC inside its usable window; task 03.1 makes PV geometry explicit in validated scenarios; task 03.2 calculates site-local solar position and events; task 03.3 provides optional external weather and visible offline fallback; task 03.4 estimates panel-plane irradiance with a named approximation; task 03.5 estimates cell temperature and applies an explicit linear temperature and system derate; task 03.6 calculates PV DC and inverter AC output, interval energy and clipping losses; task 03.7 keeps shading and soiling as explicit scenario controls and proves their repeatable impact. Production-run coordination and the event timeline UI remain future integration work.
+
+## Task-ID crosswalk: original schedule vs. Final Prototype (v2.3)
+
+`Dar Chams - The final prototype.html` (v2.3) reorganised Phase 03 around active single-axis tracking, expected-vs-actual loss attribution, and offline-first weather, moving live browser Open-Meteo wiring to Phase `07.1`. Because the repository had already completed the initial `03.1–03.8` deliverables (including the headless `Open-Meteo` adapter under `DEC-048` and the 12-day PVGIS `AC-06` comparison), both task numberings map cleanly as follows:
+
+| Original schedule / validation doc | Final Prototype (v2.3) | Status & implementation note |
+| --- | --- | --- |
+| `03.1` Installation geometry (fixed default) | `03.1` Installation geometry (`fixed`, `single_axis_roof`, `dual_axis_ground`) | **Done.** Schema/invariants extended with mounting mode, angle limits, deadband, stow, and actuator power (`tunis-tracking-v1.json`). |
+| `03.2` Solar position (SunCalc) | `03.2` Solar position | **Done.** `solarPositionAt` and `solarDayForSiteDate`; `AC-05` fixtures in [`solar-validation.md`](solar-validation.md). |
+| `03.3` Headless Open-Meteo + cache + synthetic fallback (`DEC-048`) | `03.3` Synthetic/cached weather loader + `07.1` Live Open-Meteo adapter | **Engine port done (`03.3`), browser wiring in `07.1`.** `createOpenMeteoWeatherSource` and `AC-22` fallback/balance tests already live in `@dar-chams/engine`; Phases `03`–`04A` run offline on synthetic/cached fixtures while `07.1` connects live HTTP + persistent IndexedDB caching in the UI. |
+| `03.4` Isotropic POA + `03.5` NOCT panel temperature | `03.4` Dynamic POA irradiance & cell temperature | **Done.** `calculatePlaneOfArrayIrradiance` accepts dynamic tracker tilt/azimuth; `estimatePanelTemperature` + `calculateTemperatureDerate`. |
+| `03.6` PV DC / Inverter AC output + clipping (`DEC-051`) | `03.5` PV power & expected-vs-actual loss breakdown | **Done.** `calculatePvOutput`, `calculateInverterOutput`, `estimateClearSkyIrradiance`, and `calculatePvSystemStep` emit expected clear-sky baseline and attributed loss components. |
+| `03.7` Shading & soiling scenarios (`EXP-001`, `DEC-052`) | `03.6` Shading and soiling scenarios | **Done.** `tunis-dust-v1.json`, `run-pv-loss-experiment.mjs`, [`shading-soiling-validation.md`](shading-soiling-validation.md). |
+| `03.8` Tracker reservation (`DEC-053`) + fixed-tilt PVGIS `AC-06` | `03.7` Active solar tracking + `03.8` Tracking validation | **Done.** `AC-06` Met (`4.9919%` <= `15%` in [`pvgis-ac-06-validation.md`](pvgis-ac-06-validation.md)); `DEC-054` admitted `resolveTrackerOrientation` (`03.7`) and `EXP-002` fixed-vs-tracking validation (`03.8`, [`tracking-validation.md`](tracking-validation.md)). |
 
 ## Adopt into the existing gates
 

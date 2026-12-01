@@ -17,8 +17,10 @@ import path from 'node:path';
 import {
   BALANCE_TERMS,
   BALANCE_TOLERANCE_WH,
+  DAILY_BALANCE_TOLERANCE_WH,
   BalanceError,
   assertBalanced,
+  balanceDay,
   balanceStep,
   createScenarioValidator,
   createStepGrid,
@@ -364,24 +366,36 @@ if (typical.ok) {
     const grid = siteDayGrid('2026-06-21', 'Africa/Tunis', minutes);
     const ctx = contextFor(typical.scenario, minutes);
     dayContexts[minutes] = grid.stepCount;
+    const dayTerms = [];
     for (let index = 0; index < grid.stepCount; index += 1) {
       const shape = gridShapes[index % gridShapes.length];
-      checkStep(
-        shape.build(ctx),
-        ctx,
-        `2026-06-21 at ${minutes} min, step ${index} (${shape.name})`,
-      );
+      const stepTerms = shape.build(ctx);
+      dayTerms.push(stepTerms);
+      checkStep(stepTerms, ctx, `2026-06-21 at ${minutes} min, step ${index} (${shape.name})`);
     }
+    const daySummary = balanceDay(dayTerms);
+    expect(
+      daySummary.balanced && Math.abs(daySummary.residualWh) <= DAILY_BALANCE_TOLERANCE_WH,
+      `2026-06-21 at ${minutes} min daily residual ${daySummary.residualWh} exceeded ±${DAILY_BALANCE_TOLERANCE_WH} Wh`,
+    );
     daySteps += grid.stepCount;
   }
 
   for (const date of ['2026-03-29', '2026-10-25']) {
     const grid = siteDayGrid(date, 'Europe/Paris', 15);
     const ctx = contextFor(typical.scenario, 15);
+    const dstTerms = [];
     for (let index = 0; index < grid.stepCount; index += 1) {
       const shape = gridShapes[index % gridShapes.length];
-      checkStep(shape.build(ctx), ctx, `Paris ${date}, step ${index} (${shape.name})`);
+      const stepTerms = shape.build(ctx);
+      dstTerms.push(stepTerms);
+      checkStep(stepTerms, ctx, `Paris ${date}, step ${index} (${shape.name})`);
     }
+    const dstSummary = balanceDay(dstTerms);
+    expect(
+      dstSummary.balanced && Math.abs(dstSummary.residualWh) <= DAILY_BALANCE_TOLERANCE_WH,
+      `Paris ${date} daily residual ${dstSummary.residualWh} exceeded ±${DAILY_BALANCE_TOLERANCE_WH} Wh`,
+    );
     dstSteps += grid.stepCount;
   }
 }

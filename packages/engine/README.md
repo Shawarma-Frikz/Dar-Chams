@@ -144,22 +144,24 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 112 engine tests and the application's ten, 122 in total:
+`npm run test` runs 117 engine tests and the application's ten, 127 in total:
 
-- [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 16 tests — the shipped scenarios
-  validate and describe their geometry; optional shading profiles and tracking combinations are
-  checked; invalid capacity, negative power, an impossible SOC window, a missing unit, an unknown
-  site timezone and a start offset that contradicts that zone are each rejected with the right path,
-  code and fix; issues collect instead of aborting; the issue report renders; the unit audit flags a
-  synthetic `capacity` field; and properties cover issue rendering and the SOC invariant.
+- [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 18 tests — the shipped scenarios
+  validate and describe their geometry; optional shading profiles, tracking combinations, battery
+  usable capacity/degradation invariants and policy reserve bounds are checked; invalid capacity,
+  negative power, an impossible SOC window, a missing unit, an unknown site timezone and a start
+  offset that contradicts that zone are each rejected with the right path, code and fix; issues
+  collect instead of aborting; the issue report renders; the unit audit flags a synthetic
+  `capacity` field; and properties cover issue rendering and the SOC invariant.
 - [`src/time/time.test.ts`](src/time/time.test.ts), 18 tests — instants are stored once and formatted
   back in the site zone; naive, impossible, finer-than-a-millisecond and leap-second stamps are
   refused; a Tunisian day is 96 steps at 15 minutes; Paris gives 92 and 100 steps on its 23- and
   25-hour days; Lord Howe gives 94 and 98 on its half-hour days, and an hourly grid on a 23.5-hour day
   is refused; gap and overlap times resolve in the documented direction; the shipped 48-hour run is
   192 steps over two 96-step days; and two properties tile the grid and assign every step to one day.
-- [`src/weather.test.ts`](src/weather.test.ts), 4 tests — provider validation and fixed-step interpolation,
-  complete cache reuse while offline, deterministic synthetic replay, and visible HTTP/malformed-data fallback.
+- [`src/weather.test.ts`](src/weather.test.ts), 5 tests — provider validation and fixed-step interpolation,
+  complete cache reuse while offline, deterministic synthetic replay, visible HTTP/malformed-data/corrupt-cache
+  fallback records, and AC-01 balance closure across all AC-22 degradation paths.
 - [`src/solar/solar.test.ts`](src/solar/solar.test.ts), 4 tests — three independent city/date fixtures
   check sunrise, solar noon, sunset and noon position; DST start/end, polar day/night and invalid
   numerical/date inputs are covered.
@@ -178,23 +180,28 @@ node scripts/validate-scenarios.mjs
 - [`src/units/quantity.test.ts`](src/units/quantity.test.ts), 7 tests — Celsius holds down to
   absolute zero; SOC stays a 0–1 fraction and crosses to percent; calculated SOC clamps within valid
   battery windows while properties exercise boundaries and extreme finite states.
-- [`src/balance/balance.test.ts`](src/balance/balance.test.ts), 12 tests — a 1750 Wh step closes on
+- [`src/balance/balance.test.ts`](src/balance/balance.test.ts), 13 tests — a 1750 Wh step closes on
   both sides; the residual stays signed and the tolerance is inclusive; a negative, missing, unknown
   or non-finite term is refused; `BalanceError` names the step and both totals; conversion loss
-  follows the inverter efficiency; and three properties show the residual is supply − demand, a
-  derived term closes the step, and interval energy feeds the ledger.
+  follows the inverter efficiency; `balanceDay` verifies AC-01 daily closure (`±0.1 Wh`) and rejects
+  cumulative drift; and three properties show the residual is supply − demand, a derived term closes
+  the step, and interval energy feeds the ledger.
 - [`src/battery/spec.test.ts`](src/battery/spec.test.ts), 4 tests — resolves active battery specs for
   all shipped scenarios, supports explicit `usable_capacity_kwh`, labels optional degradation as an
   approximation rather than remaining-useful-life, and rejects invalid parameter combinations.
-- [`src/simulation/interfaces.test.ts`](src/simulation/interfaces.test.ts), 2 tests — the public
-  engine entry runs in plain Node with no browser globals, and typed ports exist for all eight
-  component groups.
+- [`src/simulation/interfaces.test.ts`](src/simulation/interfaces.test.ts), 3 tests — the public
+  engine entry runs in plain Node with no browser globals, typed ports exist for all eight component
+  groups, and AC-04 compile-time/runtime guards prevent controllers from reading hidden world state.
 - [`src/simulation/clock.test.ts`](src/simulation/clock.test.ts), 6 tests — lifecycle transitions,
   invalid commands and seeds, fixed-step completion, playback-rate bounds, a frozen SplitMix64
   sequence, seed reset, and identical ordered replay at 1×, 60× and maximum speed.
-- [`src/simulation/events.test.ts`](src/simulation/events.test.ts), 8 tests — all roadmap event types,
-  event fields and stable IDs, identical replay, immutable payloads, transition semantics, monotonic
-  timestamp/step ordering, and event-specific payload validation.
+- [`src/simulation/events.test.ts`](src/simulation/events.test.ts), 8 tests — all roadmap event types
+  (including tracker slew and stow transitions), event fields and stable IDs, identical replay,
+  immutable payloads, transition semantics, monotonic timestamp/step ordering, and event-specific
+  payload validation.
+- [`src/simulation/replay.test.ts`](src/simulation/replay.test.ts), 1 test — AC-02 deterministic
+  replay across 3 independent runs × 4 committed scenarios (1×, 60×, 1000×), verifying identical step
+  results (`<= 1e-9` relative), ordered event journals, ledger closure, and run manifests.
 - [`src/lib/config/layers.test.ts`](../../src/lib/config/layers.test.ts), 10 application tests — the
   four layers stay separate and resolution fails closed.
 

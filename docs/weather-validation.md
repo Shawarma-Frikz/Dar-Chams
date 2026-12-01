@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 |
-| Date | 2026-11-17 |
-| Phase | 03.3 — optional provider, cache boundary and offline fallback |
-| Authority | [Engine adapter](../packages/engine/src/weather.ts), [engine tests](../packages/engine/src/weather.test.ts), DEC-048 |
+| Version | 1.1.0 |
+| Date | 2026-12-01 |
+| Phase | 03.3 (headless adapter & AC-22 offline fallback); live browser wiring in 07.1 |
+| Authority | [Engine adapter](../packages/engine/src/weather.ts), [engine tests](../packages/engine/src/weather.test.ts), DEC-048, AC-22 |
 | Provider contract | [Open-Meteo Forecast API](https://open-meteo.com/en/docs) |
 
 ## Contract
@@ -37,13 +37,10 @@ requires the synthetic fallback to remain configured.
 - capturing a successful provider sample in the injected cache and reusing it after the provider
   becomes unavailable;
 - identical offline output from the same seed and site;
-- visible fallback records for an HTTP error and malformed provider data.
+- visible fallback records (`weather-fallback`) across HTTP failure, malformed payloads, empty cache, and corrupt cache (`X` for valid cached snapshots, `S` for deterministic synthetic fallback);
+- AC-22 energy-balance closure across all three fallback paths (`provider unreachable + cache hit`, `provider unreachable + empty cache`, `provider unreachable + corrupt cache`) fed through `calculatePvSystemStep` and `balanceDay`.
 
-The tests mock the provider boundary and do not call the live service. A live API smoke test is
-intentionally not part of verification because it would make CI depend on network availability,
-provider quotas and changing forecasts. No persistent cache adapter or full simulation coordinator
-is part of task 03.3; those integration tasks must connect application storage and consume these
-frames in a later phase.
+The tests mock the provider boundary and do not call the live service. Under the v2.3 roadmap, Phase 03 relies on deterministic synthetic and cached fixtures so Phases 03–04A stay 100% offline-first; Phase 07 (`07.1`) wires this existing headless `createOpenMeteoWeatherSource` adapter and a persistent IndexedDB cache into the live application coordinator and forecast view.
 
 ## Limits
 

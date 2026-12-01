@@ -5,8 +5,10 @@ import type { StepTerms } from './balance.ts';
 import {
   BALANCE_TERMS,
   BALANCE_TOLERANCE_WH,
+  DAILY_BALANCE_TOLERANCE_WH,
   BalanceError,
   assertBalanced,
+  balanceDay,
   balanceStep,
   inverterConversionLoss,
 } from './balance.ts';
@@ -202,6 +204,37 @@ describe('the energy ledger', () => {
       }),
       { numRuns: 200 },
     );
+  });
+
+  it('closes daily cumulative residuals within AC-01 (±1e-4 kWh = ±0.1 Wh) and rejects cumulative drift', () => {
+    const steps96 = Array.from({ length: 96 }, (_, index) => {
+      const pv = wattHours(250 + (index % 12) * 15);
+      const load = wattHours(180);
+      const standbyLoss = wattHours(1.25);
+      const conversionLoss = wattHours(pv * 0.04);
+      const net = pv - load - standbyLoss - conversionLoss;
+      return step({
+        pv,
+        load,
+        standbyLoss,
+        conversionLoss,
+        gridExport: wattHours(Math.max(0, net)),
+        gridImport: wattHours(Math.max(0, -net)),
+      });
+    });
+    const closedDay = balanceDay(steps96);
+    expect(closedDay.stepCount).toBe(96);
+    expect(closedDay.balanced).toBe(true);
+    expect(closedDay.maxAbsStepResidualWh).toBeLessThanOrEqual(BALANCE_TOLERANCE_WH);
+    expect(Math.abs(closedDay.residualWh)).toBeLessThanOrEqual(DAILY_BALANCE_TOLERANCE_WH);
+
+    // 100 steps each leaking 0.002 Wh (2e-6 kWh > 1e-6 kWh step bound, and 0.2 Wh > 0.1 Wh daily bound)
+    const driftingSteps = Array.from({ length: 100 }, () =>
+      step({ pv: wattHours(100.002), load: wattHours(100) }),
+    );
+    const driftingDay = balanceDay(driftingSteps);
+    expect(driftingDay.balanced).toBe(false);
+    expect(Math.abs(driftingDay.residualWh)).toBeGreaterThan(DAILY_BALANCE_TOLERANCE_WH);
   });
 });
 

@@ -2,13 +2,13 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Run date | 2026-11-19 |
 | Scenario | [`tunis-typical-v1`](../scenarios/tunis-typical-v1.json) |
 | Sample | 12 local days in 2023, three around each seasonal equinox/solstice |
 | Reference | PVGIS 5.3, PVGIS-SARAH3 radiation and ERA5 meteorology |
 | Result | Mean absolute daily bias 4.9919%; numeric AC-06 threshold met |
-| Formal status | AC-06 remains Pending in the signed checklist until evidence is reviewed and the record is re-signed |
+| Formal status | Met in signed checklist v1.3.0 (2026-12-01, DEC-054); unlocked active tracking validation (`EXP-002`) |
 | Reproduce | `node validation/ac-06/run.mjs` |
 
 ## Frozen comparison
@@ -73,7 +73,7 @@ request used `angle=0`, `aspect=0`, `trackingtype=0`, and `components=1`. PVGIS 
 [API non-interactive service](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en).
 
 This is a reproducible model-to-model comparison using PVGIS weather inputs and PVGIS's own modeled
-power as the reference. It meets the numerical daily-bias criterion for the selected 12-day sample,
-but does not establish field accuracy, validate other sites/configurations, or replace author review
-of the signed AC-06 checklist. The checklist remains Pending until its signed record is updated.
+power as the reference. It meets the numerical daily-bias criterion for the selected 12-day sample
+and backs AC-06 in [`acceptance-checklist.md`](acceptance-checklist.md) (`DEC-054`), while
+not establishing field accuracy or validating unmeasured sites.
 

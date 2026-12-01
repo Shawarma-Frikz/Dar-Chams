@@ -1272,6 +1272,58 @@
       "source": "`schema_version` field of the telemetry document, validated against the committed schema.",
       "availability": "always",
       "notes": "An unknown version quarantines the message (FR-EMB-04)."
+    },
+    {
+      "id": "MET-98",
+      "group": "Installation configuration",
+      "label": "Battery usable capacity",
+      "unit": "kWh",
+      "display_unit": "kWh",
+      "decimals": 2,
+      "classes": ["D"],
+      "inputs": ["MET-84", "MET-34", "MET-35"],
+      "source": "Configured `battery.usable_capacity_kwh` when set, otherwise `battery.nominal_capacity_kwh × (max_soc − min_soc)` (FR-BAT-01).",
+      "availability": "always",
+      "notes": "Bounded above by both nominal capacity and the usable SOC window."
+    },
+    {
+      "id": "MET-99",
+      "group": "Installation configuration",
+      "label": "Battery initial SOC",
+      "unit": "%",
+      "display_unit": "%",
+      "decimals": 1,
+      "classes": ["C"],
+      "inputs": [],
+      "source": "Starting state of charge read from `battery.initial_soc` as a 0–1 fraction and converted to percent at the display boundary.",
+      "availability": "always",
+      "notes": "Validated to lie inside `[battery.min_soc, battery.max_soc]`."
+    },
+    {
+      "id": "MET-100",
+      "group": "Installation configuration",
+      "label": "Battery round-trip efficiency",
+      "unit": "%",
+      "display_unit": "%",
+      "decimals": 1,
+      "classes": ["C"],
+      "inputs": [],
+      "source": "Configured round-trip energy efficiency read from `battery.round_trip_efficiency` (FR-BAT-01).",
+      "availability": "always",
+      "notes": "One-way charge and discharge efficiencies derive as √(round_trip_efficiency)."
+    },
+    {
+      "id": "MET-101",
+      "group": "Installation configuration",
+      "label": "Battery chemistry",
+      "unit": "state",
+      "display_unit": "state",
+      "decimals": 0,
+      "classes": ["C"],
+      "inputs": [],
+      "source": "Configured chemistry identifier read from `battery.chemistry`: `lfp`, `nmc`, or `lead_acid` (FR-BAT-01).",
+      "availability": "always",
+      "notes": "Descriptive chemistry label for the energy-bucket storage model."
     }
   ]
 }

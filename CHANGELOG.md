@@ -10,9 +10,11 @@ names the phase and the patch number is reserved for a fix between phases.
 
 ## [Unreleased]
 
-Phase 00.8 register reconciliation, AC-06 fixed-tilt sign-off, and Phase 03 v2.3 active tracking + expected-vs-actual loss breakdown complete; ready for Phase 04 (battery, inverter, grid & storage).
+Phase 00.8 register reconciliation, AC-06 fixed-tilt sign-off, Phase 03 v2.3 active tracking + expected-vs-actual loss breakdown, and Task 04.1 battery parameter specification complete.
 
 ### Added
+
+- Task 04.1 (battery parameters): added optional `battery.usable_capacity_kwh` to `scenarios/scenario.schema.json` and `Battery`, enforced full battery/policy relational invariants in `checkBatteryConfiguration` (`usable_capacity_kwh` vs nominal/window, `policies.*.reserve_soc` within `[min_soc, max_soc]`, degradation fade bounds), exported `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS` from `@dar-chams/engine`, registered `MET-98`–`MET-101` in `docs/metric-register.json`, and surfaced the active battery spec with provenance badges on `/scenarios`.
 
 - Task 00.8 (DEC-054, DEC-055): reconciled `docs/decision-log.md`, `docs/requirements.md`, `docs/00-scope-brief.md`, `docs/metric-register.json`, and `docs/acceptance-checklist.md` (renewed digest) for Roadmap v2.3 single-axis tracking (`FR-PV-09` promoted to Must), low-voltage HIL actuation (`FR-EMB-07`, `FR-EMB-08`, `CON-15`, `AC-36`), and `AC-06` fixed-tilt PVGIS closure (`4.9919%` <= `15%`).
 - Phase 03 v2.3 tracking & loss breakdown (`03.1`, `03.4`, `03.5`, `03.7`, `03.8`, `02.6` tracker events): extended `pv.tracker` schema/invariants for `fixed`, `single_axis_roof`, and `dual_axis_ground` modes, implemented `resolveTrackerOrientation` (mechanical limits, deadband, night/wind stow, actuator draw), added `estimateClearSkyIrradiance` and `calculatePvSystemStep` expected-vs-actual loss attribution, added `scenarios/tunis-tracking-v1.json`, and recorded `EXP-002` in [`docs/tracking-validation.md`](docs/tracking-validation.md) and [`docs/experiment-log.md`](docs/experiment-log.md).

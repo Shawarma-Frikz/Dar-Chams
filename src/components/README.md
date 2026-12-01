@@ -64,5 +64,6 @@ notes.
 | `site-nav.tsx` | The only client component: active route and `aria-current` |
 | `page-intro.tsx` | Eyebrow, title, lede, phase and requirement references |
 | `planned-items.tsx` | Numbered list of planned contents |
-| `planned-screen.tsx` | Page intro plus the planned-contents section, shared by five routes |
+| `planned-screen.tsx` | Page intro plus the planned-contents section, shared by planned routes |
+| `battery-spec-panel.tsx` | Presentational grid rendering the active configured battery specification with `MET-nn` provenance badges |
 | `ref-list.tsx` | Non-breaking identifier list |

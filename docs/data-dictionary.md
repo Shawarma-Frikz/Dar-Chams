@@ -99,6 +99,7 @@ _Generated from [`scenario.schema.json`](../scenarios/scenario.schema.json) by `
 | `battery` | object | Yes | — |
 | `battery.chemistry` | `lfp` or `nmc` or `lead_acid` | Yes | — |
 | `battery.nominal_capacity_kwh` | number, > 0 | Yes | kWh |
+| `battery.usable_capacity_kwh` | number, > 0 | No | kWh |
 | `battery.initial_soc` | number, ≥ 0, ≤ 1 | Yes | fraction [0, 1] |
 | `battery.min_soc` | number, ≥ 0, ≤ 1 | Yes | fraction [0, 1] |
 | `battery.max_soc` | number, ≥ 0, ≤ 1 | Yes | fraction [0, 1] |

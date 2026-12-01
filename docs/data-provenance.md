@@ -292,13 +292,13 @@ The register is the complete list of values the interface may display. It is edi
 
 | Register | Count |
 | --- | --- |
-| Registered metrics | 97 |
-| Always available | 83 |
+| Registered metrics | 101 |
+| Always available | 87 |
 | Conditional | 10 |
 | Disabled by a data gate | 4 |
-| Derived (D) | 33 |
+| Derived (D) | 34 |
 | Simulated (S) | 25 |
-| Configured (C) | 20 |
+| Configured (C) | 23 |
 | Weather (X / S) | 6 |
 | Inferred (E) | 7 |
 | Forecast (F) | 3 |
@@ -450,6 +450,10 @@ _Generated from [`metric-register.json`](metric-register.json) by `scripts/check
 | MET-86 | Battery maximum discharge power | kW | C | Discharge limit read from the scenario (`battery.max_discharge_kw`). | — | Always | kW · 2 dp |
 | MET-87 | Inverter efficiency | % | C | Conversion efficiency read from the scenario (`inverter.efficiency`). | — | Always | % · 1 dp |
 | MET-88 | Inverter standby power | W | C | Standby consumption read from the scenario (`inverter.standby_w`). | — | Always | W · 0 dp |
+| MET-98 | Battery usable capacity | kWh | D | Configured `battery.usable_capacity_kwh` when set, otherwise `battery.nominal_capacity_kwh × (max_soc − min_soc)` (FR-BAT-01). | MET-84, MET-34, MET-35 | Always | kWh · 2 dp |
+| MET-99 | Battery initial SOC | % | C | Starting state of charge read from `battery.initial_soc` as a 0–1 fraction and converted to percent at the display boundary. | — | Always | % · 1 dp |
+| MET-100 | Battery round-trip efficiency | % | C | Configured round-trip energy efficiency read from `battery.round_trip_efficiency` (FR-BAT-01). | — | Always | % · 1 dp |
+| MET-101 | Battery chemistry | state | C | Configured chemistry identifier read from `battery.chemistry`: `lfp`, `nmc`, or `lead_acid` (FR-BAT-01). | — | Always | state |
 
 #### Embedded node and telemetry
 

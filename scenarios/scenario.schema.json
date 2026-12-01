@@ -253,7 +253,16 @@
       ],
       "properties": {
         "chemistry": { "enum": ["lfp", "nmc", "lead_acid"] },
-        "nominal_capacity_kwh": { "type": "number", "exclusiveMinimum": 0 },
+        "nominal_capacity_kwh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Nameplate total energy capacity of the battery bank in kWh."
+        },
+        "usable_capacity_kwh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Optional explicit usable energy capacity in kWh; must not exceed nominal_capacity_kwh or nominal_capacity_kwh * (max_soc - min_soc)."
+        },
         "initial_soc": { "type": "number", "minimum": 0, "maximum": 1 },
         "min_soc": { "type": "number", "minimum": 0, "maximum": 1 },
         "max_soc": { "type": "number", "minimum": 0, "maximum": 1 },

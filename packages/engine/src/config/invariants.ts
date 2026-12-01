@@ -89,8 +89,16 @@ function checkSiteTime(scenario: Scenario, issues: ConfigIssue[]): void {
   }
 }
 
-function checkBatteryWindow(scenario: Scenario, issues: ConfigIssue[]): void {
-  const { min_soc: min, max_soc: max, initial_soc: initial } = scenario.battery;
+function checkBatteryConfiguration(scenario: Scenario, issues: ConfigIssue[]): void {
+  const {
+    min_soc: min,
+    max_soc: max,
+    initial_soc: initial,
+    nominal_capacity_kwh: nominalKwh,
+    usable_capacity_kwh: usableKwh,
+    degradation,
+  } = scenario.battery;
+
   if (min >= max) {
     issues.push({
       layer: 'scenario',
@@ -101,15 +109,81 @@ function checkBatteryWindow(scenario: Scenario, issues: ConfigIssue[]): void {
       expected: `a min_soc below max_soc, for example 0.10 against 0.95`,
       hint: 'a battery cannot charge into a window that runs backwards; raise max_soc or lower min_soc',
     });
-  } else if (initial < min || initial > max) {
+  } else {
+    if (initial < min || initial > max) {
+      issues.push({
+        layer: 'scenario',
+        path: 'battery.initial_soc',
+        code: 'relation.soc-start',
+        message: 'starts the run outside the usable window',
+        received: describeValue(initial),
+        expected: `a value between min_soc (${min}) and max_soc (${max})`,
+        hint: 'state of charge is a fraction in [0, 1]; the run cannot begin at a level the controller must never leave',
+      });
+    }
+
+    const windowCapacityKwh = nominalKwh * (max - min);
+    if (usableKwh !== undefined) {
+      if (usableKwh > nominalKwh) {
+        issues.push({
+          layer: 'scenario',
+          path: 'battery.usable_capacity_kwh',
+          code: 'relation.battery-usable-capacity',
+          message: 'exceeds battery.nominal_capacity_kwh',
+          received: `${usableKwh} > ${nominalKwh}`,
+          expected: `a usable capacity at most nominal_capacity_kwh (${nominalKwh} kWh)`,
+          hint: 'usable capacity cannot exceed the nameplate capacity of the battery bank',
+        });
+      } else if (usableKwh > windowCapacityKwh + 1e-6) {
+        issues.push({
+          layer: 'scenario',
+          path: 'battery.usable_capacity_kwh',
+          code: 'relation.battery-usable-window',
+          message: 'exceeds the energy span of the configured [min_soc, max_soc] window',
+          received: `${usableKwh} kWh against ${windowCapacityKwh.toFixed(4)} kWh`,
+          expected: `at most ${windowCapacityKwh.toFixed(4)} kWh (${nominalKwh} kWh × (${max} − ${min}))`,
+          hint: 'lower usable_capacity_kwh or widen [min_soc, max_soc] so the capacity and SOC window agree',
+        });
+      }
+    }
+
+    for (const [policyName, policy] of [
+      ['baseline', scenario.policies.baseline],
+      ['scheduler', scenario.policies.scheduler],
+    ] as const) {
+      if (policy.reserve_soc < min || policy.reserve_soc > max) {
+        issues.push({
+          layer: 'scenario',
+          path: `policies.${policyName}.reserve_soc`,
+          code: 'relation.policy-reserve-soc',
+          message: 'lies outside the battery usable [min_soc, max_soc] window',
+          received: describeValue(policy.reserve_soc),
+          expected: `a reserve SOC between ${min} and ${max}`,
+          hint: 'keep reserve_soc inside [battery.min_soc, battery.max_soc] so the policy target is reachable',
+        });
+      }
+    }
+  }
+
+  if (degradation.annual_capacity_fade >= 1) {
     issues.push({
       layer: 'scenario',
-      path: 'battery.initial_soc',
-      code: 'relation.soc-start',
-      message: 'starts the run outside the usable window',
-      received: describeValue(initial),
-      expected: `a value between min_soc (${min}) and max_soc (${max})`,
-      hint: 'state of charge is a fraction in [0, 1]; the run cannot begin at a level the controller must never leave',
+      path: 'battery.degradation.annual_capacity_fade',
+      code: 'relation.battery-degradation-fade',
+      message: 'implies 100% or greater annual capacity loss',
+      received: describeValue(degradation.annual_capacity_fade),
+      expected: 'a fraction strictly below 1 (for example 0.02 for 2%/year)',
+      hint: 'lower annual_capacity_fade below 1 so remaining capacity stays positive',
+    });
+  } else if (degradation.enabled && degradation.annual_capacity_fade <= 0) {
+    issues.push({
+      layer: 'scenario',
+      path: 'battery.degradation.annual_capacity_fade',
+      code: 'relation.battery-degradation-fade',
+      message: 'must be positive when battery.degradation.enabled is true',
+      received: describeValue(degradation.annual_capacity_fade),
+      expected: 'a positive annual fade fraction below 1, or set degradation.enabled to false',
+      hint: 'set annual_capacity_fade > 0 (e.g. 0.02) or disable the optional degradation proxy',
     });
   }
 }
@@ -367,7 +441,7 @@ export function checkScenarioInvariants(scenario: Scenario): ConfigIssue[] {
     });
   }
   checkSiteTime(scenario, issues);
-  checkBatteryWindow(scenario, issues);
+  checkBatteryConfiguration(scenario, issues);
   checkShadingProfile(scenario, issues);
   checkTracker(scenario, issues);
   checkHousehold(scenario, issues);

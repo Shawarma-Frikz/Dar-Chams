@@ -35,7 +35,8 @@ arrives from the modules built in later phases.
 | Output | Where it comes from |
 | --- | --- |
 | `/` overview | `page.tsx` — build state, route index, non-goals, provenance note |
-| `/twin`, `/energy`, `/forecasts`, `/analytics`, `/scenarios` | One `page.tsx` each, rendering `PlannedScreen` |
+| `/twin`, `/energy`, `/forecasts`, `/analytics` | One `page.tsx` each, rendering `PlannedScreen` |
+| `/scenarios` | `scenarios/page.tsx` — `PageIntro`, active configured battery specification (`BatterySpecPanel`) backed by registered `MET-nn` entries, and `PlannedItems` |
 | 404 page | `not-found.tsx` |
 | Static export in `out/` | `next.config.ts` with `output: 'export'`, `trailingSlash` and unoptimised images |
 | `<html data-motion="system">` | The only configuration value the client receives; Ajv does not enter the bundle |

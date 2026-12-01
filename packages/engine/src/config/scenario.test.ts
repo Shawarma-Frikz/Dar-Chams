@@ -32,6 +32,13 @@ interface TestDocument {
     max_soc: number;
     initial_soc: number;
     nominal_capacity_kwh: number;
+    usable_capacity_kwh?: number;
+    degradation: { enabled: boolean; annual_capacity_fade: number };
+    [key: string]: unknown;
+  };
+  policies: {
+    baseline: { reserve_soc: number; [key: string]: unknown };
+    scheduler: { reserve_soc: number; [key: string]: unknown };
     [key: string]: unknown;
   };
   grid: { export_limit_kw: number; [key: string]: unknown };
@@ -250,6 +257,48 @@ describe('the scenario contract', () => {
     outside.battery.initial_soc = 0.95;
     outside.battery.max_soc = 0.9;
     expect(issueAt(outside, 'battery.initial_soc')?.code).toBe('relation.soc-start');
+  });
+
+  it('rejects inconsistent battery usable capacity, degradation fade, and policy reserve combinations', () => {
+    const validExplicitUsable = fixture();
+    validExplicitUsable.battery.usable_capacity_kwh = 4.35;
+    expect(validator.check(validExplicitUsable).ok).toBe(true);
+
+    const usableAboveNominal = fixture();
+    usableAboveNominal.battery.usable_capacity_kwh = 6;
+    expect(issueAt(usableAboveNominal, 'battery.usable_capacity_kwh')?.code).toBe(
+      'relation.battery-usable-capacity',
+    );
+
+    const usableAboveWindow = fixture();
+    usableAboveWindow.battery.usable_capacity_kwh = 4.9;
+    expect(issueAt(usableAboveWindow, 'battery.usable_capacity_kwh')?.code).toBe(
+      'relation.battery-usable-window',
+    );
+
+    const zeroFadeEnabled = fixture();
+    zeroFadeEnabled.battery.degradation = { enabled: true, annual_capacity_fade: 0 };
+    expect(issueAt(zeroFadeEnabled, 'battery.degradation.annual_capacity_fade')?.code).toBe(
+      'relation.battery-degradation-fade',
+    );
+
+    const fullFade = fixture();
+    fullFade.battery.degradation = { enabled: true, annual_capacity_fade: 1 };
+    expect(issueAt(fullFade, 'battery.degradation.annual_capacity_fade')?.code).toBe(
+      'relation.battery-degradation-fade',
+    );
+
+    const reserveBelowMin = fixture();
+    reserveBelowMin.policies.baseline.reserve_soc = 0.05;
+    expect(issueAt(reserveBelowMin, 'policies.baseline.reserve_soc')?.code).toBe(
+      'relation.policy-reserve-soc',
+    );
+
+    const schedulerAboveMax = fixture();
+    schedulerAboveMax.policies.scheduler.reserve_soc = 0.98;
+    expect(issueAt(schedulerAboveMax, 'policies.scheduler.reserve_soc')?.code).toBe(
+      'relation.policy-reserve-soc',
+    );
   });
 
   it('answers a missing unit with the name that carries it', () => {

@@ -104,6 +104,7 @@ export interface Degradation {
 export interface Battery {
   readonly chemistry: 'lfp' | 'nmc' | 'lead_acid';
   readonly nominal_capacity_kwh: number;
+  readonly usable_capacity_kwh?: number;
   readonly initial_soc: number;
   readonly min_soc: number;
   readonly max_soc: number;

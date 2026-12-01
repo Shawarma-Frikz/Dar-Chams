@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01–03.8: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown and tracking/shading validation |
+| Phase | 01–04.1: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation and battery parameter specification |
 | Boundary | No React, Next.js, Three.js, DOM or browser API may be imported (DEC-002) |
 | Checked by | `npm run test`, `node scripts/check-config.mjs`, `node scripts/check-time.mjs`, `node scripts/check-units.mjs`, `node scripts/check-balance.mjs` |
 | API | [`docs/api.md`](../../docs/api.md) §1 |
@@ -72,6 +72,8 @@ is introduced; the runner and validation contract are documented in
 [`docs/shading-soiling-validation.md`](../../docs/shading-soiling-validation.md).
 
 Task 03.7 (v2.3) adds `resolveTrackerOrientation` for `fixed`, `single_axis_roof` and `dual_axis_ground` arrays with tilt/azimuth limits, deadband hold, night/high-wind stow and actuator energy, and `calculatePvSystemStep` wires dynamic orientation into POA transposition and emits expected clear-sky baselines alongside attributed loss terms. Validation across clear, cloudy, hot and dusty/shaded days is recorded in [`docs/tracking-validation.md`](../../docs/tracking-validation.md).
+
+Task 04.1 adds `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS`, validating nominal/usable capacity, SOC window, initial SOC, charge/discharge power limits, round-trip efficiency and the optional degradation proxy (explicitly marked as an approximation and never remaining-useful-life).
 
 ## Inputs
 
@@ -142,7 +144,7 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 108 engine tests and the application's ten, 118 in total:
+`npm run test` runs 112 engine tests and the application's ten, 122 in total:
 
 - [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 16 tests — the shipped scenarios
   validate and describe their geometry; optional shading profiles and tracking combinations are
@@ -181,6 +183,9 @@ node scripts/validate-scenarios.mjs
   or non-finite term is refused; `BalanceError` names the step and both totals; conversion loss
   follows the inverter efficiency; and three properties show the residual is supply − demand, a
   derived term closes the step, and interval energy feeds the ledger.
+- [`src/battery/spec.test.ts`](src/battery/spec.test.ts), 4 tests — resolves active battery specs for
+  all shipped scenarios, supports explicit `usable_capacity_kwh`, labels optional degradation as an
+  approximation rather than remaining-useful-life, and rejects invalid parameter combinations.
 - [`src/simulation/interfaces.test.ts`](src/simulation/interfaces.test.ts), 2 tests — the public
   engine entry runs in plain Node with no browser globals, and typed ports exist for all eight
   component groups.

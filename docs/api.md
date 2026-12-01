@@ -158,6 +158,11 @@ with the engine and not only with the application.
 | `clampStateOfCharge` | function | Clamps a finite calculated SOC to a validated battery usable window |
 | `percentFromStateOfCharge` | function | Fraction → percent at a display boundary |
 | `stateOfChargeFromPercent` | function | Percent → fraction at an input boundary |
+| `BATTERY_CHEMISTRY_LABELS` | const | Human-readable chemistry names for `'lfp'`, `'nmc'` and `'lead_acid'` |
+| `resolveBatterySpec` | function | Validates all battery parameters and resolves canonical quantities, usable capacity and optional degradation-proxy metadata |
+| `BatteryChemistry` | type | `'lfp'`, `'nmc'` or `'lead_acid'` |
+| `BatteryDegradationSpec` | type | Optional annual capacity-fade proxy metadata explicitly marked `approximation: true` and `isRemainingUsefulLife: false` |
+| `BatterySpec` | type | Immutable active battery specification with canonical W/Wh/SOC and display kW/kWh quantities |
 | `BALANCE_TERMS` | const | The ten term names in supply-then-demand order, including separate inverter `conversionLoss` and `clippingLoss` |
 | `BALANCE_TOLERANCE_WH` | const | `1e-6`; the absolute, inclusive bound on the residual in watt-hours |
 | `BalanceError` | class | `Error` subclass carrying the step index, supply, demand, residual and tolerance |

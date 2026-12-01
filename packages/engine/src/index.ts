@@ -127,6 +127,9 @@ export type { StateOfCharge } from './units/state-of-charge.ts';
 export { ABSOLUTE_ZERO_CELSIUS, celsius } from './units/temperature.ts';
 export type { Celsius } from './units/temperature.ts';
 
+export { BATTERY_CHEMISTRY_LABELS, resolveBatterySpec } from './battery/spec.ts';
+export type { BatteryChemistry, BatteryDegradationSpec, BatterySpec } from './battery/spec.ts';
+
 export {
   BALANCE_TERMS,
   BALANCE_TOLERANCE_WH,

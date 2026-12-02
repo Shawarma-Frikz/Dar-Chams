@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 2.0.0 |
 | Date | 2026-12-01 |
-| Phase | 00.1–00.8, 01, 02, 03 and 04.1 complete against Roadmap v2.3 |
+| Phase | 00.1–00.8, 01, 02, 03 and 04 (04.1–04.5) complete against Roadmap v2.3; Phase 04A not yet started |
 | Authority | [Dar Chams Final Prototype (v2.3)](../Dar%20Chams%20-%20The%20final%20prototype.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
 | Decision | DEC-041–DEC-055 |
 
@@ -96,8 +96,8 @@ scenario keeps explicit tilt and azimuth inputs and all shipped scenarios keep t
 No tracker geometry, stow behavior, actuator energy, or tracking net-gain calculation is implemented
 or permitted into the MVP path before AC-06 is accepted. The 12-day 2023 PVGIS comparison records
 4.9919% mean absolute daily-energy bias, below the 15% threshold, with no individual day exceeding
-15%. Thus the numeric fixed-tilt yield criterion is met; AC-06 remains Pending in the signed
-checklist until the author reviews the evidence and renews sign-off. See
+15%. Thus the numeric fixed-tilt yield criterion is met; `AC-06` is recorded as **Met** in the signed
+checklist (`v1.3.0` / `v1.4.0`, `DEC-054`). See
 [`tracker-reservation.md`](tracker-reservation.md), the [PVGIS validation report](pvgis-ac-06-validation.md),
 and DEC-053.
 

@@ -52,8 +52,19 @@ describe('battery parameter specification (04.1)', () => {
     expect(spec.usableCapacitySource).toBe('configured');
     expect(spec.usableCapacity).toBe(7.5);
     expect(spec.usableCapacityWh).toBe(7500);
+    expect(spec.effectiveMaxSoc).toBeCloseTo(0.85, 9);
+    expect(spec.effectiveMaxStoredEnergy).toBeCloseTo(8.5, 9);
     expect(spec.initialStoredEnergy).toBe(5);
     expect(spec.initialUsableEnergy).toBe(4);
+
+    // Valid upper boundary: initial_soc === effectiveMaxSoc (0.85) is accepted.
+    const boundarySpec = resolveBatterySpec({ ...battery, initial_soc: 0.85 });
+    expect(boundarySpec.initialUsableEnergy).toBeCloseTo(7.5, 9);
+
+    // Invalid: initial_soc = 0.90 exceeds 0.85 effective cap implied by 7.5 kWh usable capacity.
+    expect(() => resolveBatterySpec({ ...battery, initial_soc: 0.9 })).toThrow(
+      /effective maximum SOC/i,
+    );
   });
 
   it('labels optional degradation as an approximation and never as remaining-useful-life', () => {

@@ -110,6 +110,26 @@ export function parseOutageWindows(
   });
 }
 
+/** Returns the baseline pre-step grid status for an operating mode before step 0 runs. */
+export function initialGridStatus(mode: OperatingMode = 'grid_connected'): GridOutageStatus {
+  if (mode === 'off_grid') {
+    return {
+      state: 'islanded',
+      gridAvailable: false,
+      inOutageWindow: false,
+      outageId: null,
+      reason: 'off_grid',
+    };
+  }
+  return {
+    state: 'connected',
+    gridAvailable: true,
+    inOutageWindow: false,
+    outageId: null,
+    reason: 'connected',
+  };
+}
+
 /** Resolves whether the grid is connected or islanded on the given simulation step. */
 export function resolveGridStatus(
   connection: GridInput['connection'],

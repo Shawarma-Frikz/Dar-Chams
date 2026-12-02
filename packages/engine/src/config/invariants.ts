@@ -110,21 +110,11 @@ function checkBatteryConfiguration(scenario: Scenario, issues: ConfigIssue[]): v
       hint: 'a battery cannot charge into a window that runs backwards; raise max_soc or lower min_soc',
     });
   } else {
-    if (initial < min || initial > max) {
-      issues.push({
-        layer: 'scenario',
-        path: 'battery.initial_soc',
-        code: 'relation.soc-start',
-        message: 'starts the run outside the usable window',
-        received: describeValue(initial),
-        expected: `a value between min_soc (${min}) and max_soc (${max})`,
-        hint: 'state of charge is a fraction in [0, 1]; the run cannot begin at a level the controller must never leave',
-      });
-    }
-
     const windowCapacityKwh = nominalKwh * (max - min);
+    let usableValid = true;
     if (usableKwh !== undefined) {
       if (usableKwh > nominalKwh) {
+        usableValid = false;
         issues.push({
           layer: 'scenario',
           path: 'battery.usable_capacity_kwh',
@@ -135,6 +125,7 @@ function checkBatteryConfiguration(scenario: Scenario, issues: ConfigIssue[]): v
           hint: 'usable capacity cannot exceed the nameplate capacity of the battery bank',
         });
       } else if (usableKwh > windowCapacityKwh + 1e-6) {
+        usableValid = false;
         issues.push({
           layer: 'scenario',
           path: 'battery.usable_capacity_kwh',
@@ -147,19 +138,47 @@ function checkBatteryConfiguration(scenario: Scenario, issues: ConfigIssue[]): v
       }
     }
 
+    const rawEffectiveMax =
+      usableValid && usableKwh !== undefined ? Math.min(max, min + usableKwh / nominalKwh) : max;
+    const effectiveMax = rawEffectiveMax >= max - 1e-12 ? max : rawEffectiveMax;
+    const upperTol = usableValid && usableKwh !== undefined ? 1e-12 : 0;
+
+    if (initial < min || initial > effectiveMax + upperTol) {
+      const cappedByUsable =
+        usableValid && usableKwh !== undefined && effectiveMax < max && initial <= max;
+      issues.push({
+        layer: 'scenario',
+        path: 'battery.initial_soc',
+        code: 'relation.soc-start',
+        message: cappedByUsable
+          ? 'exceeds the effective maximum SOC implied by battery.usable_capacity_kwh'
+          : 'starts the run outside the usable window',
+        received: describeValue(initial),
+        expected: cappedByUsable
+          ? `a value between min_soc (${min}) and effective max_soc (${Number(effectiveMax.toFixed(6))}) for ${usableKwh} kWh usable capacity`
+          : `a value between min_soc (${min}) and max_soc (${max})`,
+        hint: cappedByUsable
+          ? 'lower initial_soc or raise usable_capacity_kwh so stored energy above min_soc never exceeds usable_capacity_kwh'
+          : 'state of charge is a fraction in [0, 1]; the run cannot begin at a level the controller must never leave',
+      });
+    }
+
     for (const [policyName, policy] of [
       ['baseline', scenario.policies.baseline],
       ['scheduler', scenario.policies.scheduler],
     ] as const) {
-      if (policy.reserve_soc < min || policy.reserve_soc > max) {
+      if (policy.reserve_soc < min || policy.reserve_soc > effectiveMax + upperTol) {
         issues.push({
           layer: 'scenario',
           path: `policies.${policyName}.reserve_soc`,
           code: 'relation.policy-reserve-soc',
           message: 'lies outside the battery usable [min_soc, max_soc] window',
           received: describeValue(policy.reserve_soc),
-          expected: `a reserve SOC between ${min} and ${max}`,
-          hint: 'keep reserve_soc inside [battery.min_soc, battery.max_soc] so the policy target is reachable',
+          expected:
+            usableValid && usableKwh !== undefined && effectiveMax < max
+              ? `a reserve SOC between ${min} and ${Number(effectiveMax.toFixed(6))}`
+              : `a reserve SOC between ${min} and ${max}`,
+          hint: 'keep reserve_soc inside the effective usable battery SOC window so the policy target is reachable',
         });
       }
     }

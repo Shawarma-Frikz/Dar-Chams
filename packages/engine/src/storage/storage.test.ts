@@ -7,16 +7,17 @@ import {
   BALANCE_TERMS,
   BALANCE_TOLERANCE_WH,
   DAILY_BALANCE_TOLERANCE_WH,
+  addMinutes,
   balanceDay,
   calculateBatteryStep,
   createEventJournal,
   createSimulationClock,
   createStepGrid,
   groupStepsBySiteDay,
+  initialGridStatus,
   parseInstant,
   parseOutageWindows,
   resolveBatterySpec,
-  resolveGridStatus,
   settleMicrogridStep,
   stateOfCharge,
   stepAt,
@@ -138,12 +139,7 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
     const journal = createEventJournal(multiDay.id, multiDay.simulation.seed);
 
     let soc = stateOfCharge(multiDay.battery.initial_soc);
-    let previousStatus = resolveGridStatus(
-      multiDay.grid,
-      stepAt(grid, 0),
-      multiDay.mode,
-      parsedOutages,
-    );
+    let previousStatus = initialGridStatus(multiDay.mode);
     const ledgers: StepTerms[] = [];
     let totalChargeCellsWh = 0;
     let totalDischargeCellsWh = 0;
@@ -228,13 +224,30 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
     }));
 
     let violations = 0;
+    let outageEvents = 0;
+    let returnEvents = 0;
+    let chargeSteps = 0;
+    let dischargeSteps = 0;
+    let minSocHits = 0;
+    let maxSocHits = 0;
 
     for (let seedIndex = 0; seedIndex < 50; seedIndex += 1) {
       const baseScenario = ALL_SCENARIOS[seedIndex % ALL_SCENARIOS.length]!;
       const hasOutage = baseScenario.mode === 'grid_connected' && seedIndex % 2 === 0;
       const outageStartStep = 200 + (seedIndex % 50) * 100;
+      const windowKwh =
+        baseScenario.battery.nominal_capacity_kwh *
+        (baseScenario.battery.max_soc - baseScenario.battery.min_soc);
+      const batteryWithOptionalUsable =
+        seedIndex % 5 === 0
+          ? {
+              ...baseScenario.battery,
+              usable_capacity_kwh: Number((windowKwh * 0.85).toFixed(4)),
+            }
+          : baseScenario.battery;
       const scenario: Scenario = {
         ...baseScenario,
+        battery: batteryWithOptionalUsable,
         simulation: {
           ...baseScenario.simulation,
           seed: 100_000 + seedIndex,
@@ -268,12 +281,7 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
       let soc = initialSoc;
       let totalChargeCellsWh = 0;
       let totalDischargeCellsWh = 0;
-      let previousGridStatus = resolveGridStatus(
-        scenario.grid,
-        precomputedSteps[0]!,
-        scenario.mode,
-        parsedOutages,
-      );
+      let previousGridStatus = initialGridStatus(scenario.mode);
 
       for (let i = 0; i < 10_000; i += 1) {
         const step = precomputedSteps[i]!;
@@ -296,7 +304,13 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
           parsedOutages,
         });
 
-        if (out.battery.stateOfCharge < spec.minSoc || out.battery.stateOfCharge > spec.maxSoc) {
+        if (
+          out.battery.stateOfCharge < spec.minSoc ||
+          out.battery.stateOfCharge > spec.effectiveMaxSoc + 1e-12
+        ) {
+          violations += 1;
+        }
+        if (out.battery.usableEnergyWh > spec.usableCapacityWh + 1e-6) {
           violations += 1;
         }
         if (
@@ -341,7 +355,14 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
           if (!validTransition) {
             violations += 1;
           }
+          if (out.gridEvent.kind === 'grid-outage') outageEvents += 1;
+          if (out.gridEvent.kind === 'grid-return') returnEvents += 1;
         }
+
+        if (out.battery.mode === 'charging') chargeSteps += 1;
+        if (out.battery.mode === 'discharging') dischargeSteps += 1;
+        if (Math.abs(out.battery.stateOfCharge - spec.minSoc) <= 1e-9) minSocHits += 1;
+        if (Math.abs(out.battery.stateOfCharge - spec.effectiveMaxSoc) <= 1e-9) maxSocHits += 1;
 
         previousGridStatus = out.grid.status;
         soc = out.battery.stateOfCharge;
@@ -360,6 +381,12 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
     }
 
     expect(violations).toBe(0);
+    expect(outageEvents).toBeGreaterThan(0);
+    expect(returnEvents).toBe(outageEvents);
+    expect(chargeSteps).toBeGreaterThan(1000);
+    expect(dischargeSteps).toBeGreaterThan(1000);
+    expect(minSocHits).toBeGreaterThan(0);
+    expect(maxSocHits).toBeGreaterThan(0);
   }, 30_000);
 
   it('maintains SOC, power, non-negative energy, and ledger closure for arbitrary configurations', () => {
@@ -368,17 +395,41 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
         fc.double({ min: 1, max: 30, noNaN: true, noDefaultInfinity: true }),
         fc.double({ min: 0.05, max: 0.3, noNaN: true }),
         fc.double({ min: 0.6, max: 0.99, noNaN: true }),
+        fc.double({ min: 0.6, max: 1.0, noNaN: true }),
         fc.double({ min: 0.5, max: 1.0, noNaN: true }),
         fc.double({ min: 0.5, max: 10, noNaN: true, noDefaultInfinity: true }),
         fc.double({ min: 0.5, max: 10, noNaN: true, noDefaultInfinity: true }),
         fc.double({ min: 0, max: 12_000, noNaN: true, noDefaultInfinity: true }),
         fc.double({ min: 0, max: 12_000, noNaN: true, noDefaultInfinity: true }),
+        fc.constantFrom<'grid_connected' | 'off_grid'>('grid_connected', 'off_grid'),
+        fc.boolean(),
+        fc.boolean(),
         fc.constantFrom(5, 15, 30, 60),
-        (nominalKwh, minSoc, maxSoc, rte, maxChargeKw, maxDischargeKw, pvDcW, loadW, minutes) => {
-          const initialSoc = (minSoc + maxSoc) / 2;
+        (
+          nominalKwh,
+          minSoc,
+          maxSoc,
+          usableRatio,
+          rte,
+          maxChargeKw,
+          maxDischargeKw,
+          pvDcW,
+          loadW,
+          mode,
+          withUsableCap,
+          inOutage,
+          minutes,
+        ) => {
+          const windowKwh = nominalKwh * (maxSoc - minSoc);
+          const usableKwh = withUsableCap ? windowKwh * usableRatio : undefined;
+          const effectiveMaxSoc = withUsableCap
+            ? Math.min(maxSoc, minSoc + usableKwh! / nominalKwh)
+            : maxSoc;
+          const initialSoc = (minSoc + effectiveMaxSoc) / 2;
           const battery: Scenario['battery'] = {
             chemistry: 'lfp',
             nominal_capacity_kwh: nominalKwh,
+            ...(usableKwh !== undefined ? { usable_capacity_kwh: usableKwh } : {}),
             initial_soc: initialSoc,
             min_soc: minSoc,
             max_soc: maxSoc,
@@ -387,26 +438,50 @@ describe('storage & microgrid validation suite (04.5, AC-03)', () => {
             round_trip_efficiency: rte,
             degradation: { enabled: false, annual_capacity_fade: 0.02 },
           };
+          const start = parseInstant('2026-06-21T10:00:00+01:00');
+          const end = addMinutes(start, minutes);
           const step: Step = {
             index: 0,
-            start: parseInstant('2026-06-21T10:00:00+01:00'),
-            end: parseInstant('2026-06-21T10:00:00+01:00'),
+            start,
+            end,
             durationMinutes: minutes,
           };
+          const grid: Scenario['grid'] =
+            mode === 'off_grid'
+              ? { import_limit_kw: 0, export_limit_kw: 0, outages: [] }
+              : {
+                  ...typical.grid,
+                  outages: inOutage
+                    ? [
+                        {
+                          start: new Date(start).toISOString(),
+                          end: new Date(end).toISOString(),
+                        },
+                      ]
+                    : [],
+                };
           const out = settleMicrogridStep({
             step,
-            mode: typical.mode,
+            mode,
             inverter: typical.inverter,
             battery,
-            grid: typical.grid,
+            grid,
             stateOfCharge: stateOfCharge(initialSoc),
             pvDcPower: watts(pvDcW),
             loadPower: watts(loadW),
           });
           expect(out.balance.balanced).toBe(true);
           expect(out.battery.stateOfCharge).toBeGreaterThanOrEqual(minSoc);
-          expect(out.battery.stateOfCharge).toBeLessThanOrEqual(maxSoc);
+          expect(out.battery.stateOfCharge).toBeLessThanOrEqual(effectiveMaxSoc + 1e-12);
+          expect(out.battery.usableEnergyWh).toBeLessThanOrEqual(
+            (usableKwh ?? windowKwh) * 1000 + 1e-6,
+          );
           expect(out.battery.chargeEnergy === 0 || out.battery.dischargeEnergy === 0).toBe(true);
+          expect(out.grid.gridImport === 0 || out.grid.gridExport === 0).toBe(true);
+          if (mode === 'off_grid' || inOutage) {
+            expect(out.grid.gridImport).toBe(0);
+            expect(out.grid.gridExport).toBe(0);
+          }
           const directIdle = calculateBatteryStep({
             system: battery,
             step,

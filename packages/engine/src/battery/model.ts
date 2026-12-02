@@ -90,6 +90,23 @@ export function resolveExclusiveBatteryPowers(
 }
 
 /**
+ * Enforces finite, non-negative, mutually exclusive charge/discharge power requests
+ * at both the battery model boundary and upstream controller/dispatch boundaries (04.3).
+ */
+export function assertExclusiveBatteryDispatch(
+  requestedChargePower: Watts,
+  requestedDischargePower: Watts,
+): void {
+  const chargeW = requireNonNegativeFinite('requestedChargePower', requestedChargePower);
+  const dischargeW = requireNonNegativeFinite('requestedDischargePower', requestedDischargePower);
+  if (chargeW > 0 && dischargeW > 0) {
+    throw new RangeError(
+      'battery cannot simultaneously charge and discharge in the same step (FR-BAT-03)',
+    );
+  }
+}
+
+/**
  * Advances the energy-bucket battery by one simulation step using validated
  * parameters, square-root one-way round-trip efficiencies, power and SOC
  * bounds, and mutual exclusion between simultaneous charge and discharge.
@@ -101,11 +118,13 @@ export function calculateBatteryStep(
   const spec = preResolvedSpec ?? resolveBatterySpec(input.system);
   const dtMinutes = requireNonNegativeFinite('step.durationMinutes', input.step.durationMinutes);
   const previousSoc = stateOfCharge(input.stateOfCharge);
-  if (previousSoc < spec.minSoc || previousSoc > spec.maxSoc) {
+  const upperTol = spec.usableCapacitySource === 'configured' ? 1e-12 : 0;
+  if (previousSoc < spec.minSoc || previousSoc > spec.effectiveMaxSoc + upperTol) {
     throw new RangeError(
-      `input.stateOfCharge (${previousSoc}) must lie within [${spec.minSoc}, ${spec.maxSoc}]`,
+      `input.stateOfCharge (${previousSoc}) must lie within [${spec.minSoc}, ${spec.effectiveMaxSoc}]`,
     );
   }
+  const activeStartSoc = previousSoc > spec.effectiveMaxSoc ? spec.effectiveMaxSoc : previousSoc;
 
   const reqChargeW = requireNonNegativeFinite(
     'input.requestedChargePower',
@@ -115,23 +134,14 @@ export function calculateBatteryStep(
     'input.requestedDischargePower',
     input.requestedDischargePower,
   );
+  assertExclusiveBatteryDispatch(watts(reqChargeW), watts(reqDischargeW));
 
-  // FR-BAT-03 / task 04.3: mutual exclusion prohibits simultaneous charge & discharge.
-  if (reqChargeW > 0 && reqDischargeW > 0) {
-    throw new RangeError(
-      'battery cannot simultaneously charge and discharge in the same step (FR-BAT-03)',
-    );
-  }
-
-  const currentStoredWh = spec.nominalCapacityWh * previousSoc;
+  const currentStoredWh = spec.nominalCapacityWh * activeStartSoc;
   const minStoredWh = spec.nominalCapacityWh * spec.minSoc;
-  const effectiveMaxStoredWh =
-    spec.usableCapacitySource === 'configured'
-      ? Math.min(spec.nominalCapacityWh * spec.maxSoc, minStoredWh + spec.usableCapacityWh)
-      : spec.nominalCapacityWh * spec.maxSoc;
+  const effectiveMaxStoredWh = spec.effectiveMaxStoredEnergyWh;
 
-  const previousSocPercent = percentFromStateOfCharge(previousSoc);
-  let nextSoc: StateOfCharge = previousSoc;
+  const previousSocPercent = percentFromStateOfCharge(activeStartSoc);
+  let nextSoc: StateOfCharge = activeStartSoc;
   let chargeEnergy = wattHours(0);
   let dischargeEnergy = wattHours(0);
   let terminalChargeEnergy = wattHours(0);
@@ -164,7 +174,7 @@ export function calculateBatteryStep(
       nextSoc = clampStateOfCharge(
         (currentStoredWh + chargeEnergy) / spec.nominalCapacityWh,
         spec.minSoc,
-        spec.maxSoc,
+        spec.effectiveMaxSoc,
       );
       mode = chargeEnergy > 0 ? 'charging' : 'idle';
     }
@@ -189,7 +199,7 @@ export function calculateBatteryStep(
       nextSoc = clampStateOfCharge(
         (currentStoredWh - dischargeEnergy) / spec.nominalCapacityWh,
         spec.minSoc,
-        spec.maxSoc,
+        spec.effectiveMaxSoc,
       );
       mode = dischargeEnergy > 0 ? 'discharging' : 'idle';
     }

@@ -40,11 +40,15 @@ export interface BatterySpec {
   readonly usableSocSpan: number;
   readonly minSoc: StateOfCharge;
   readonly maxSoc: StateOfCharge;
+  /** Upper operating SOC ceiling accounting for explicit `usable_capacity_kwh` when set. */
+  readonly effectiveMaxSoc: StateOfCharge;
   readonly initialSoc: StateOfCharge;
   readonly initialStoredEnergy: KilowattHours;
   readonly initialStoredEnergyWh: WattHours;
   readonly initialUsableEnergy: KilowattHours;
   readonly initialUsableEnergyWh: WattHours;
+  readonly effectiveMaxStoredEnergy: KilowattHours;
+  readonly effectiveMaxStoredEnergyWh: WattHours;
   readonly maxChargePowerKw: Kilowatts;
   readonly maxChargePower: Watts;
   readonly maxDischargePowerKw: Kilowatts;
@@ -81,16 +85,12 @@ export function resolveBatterySpec(battery: Battery): BatterySpec {
       `battery.min_soc (${minSoc}) must be strictly less than battery.max_soc (${maxSoc})`,
     );
   }
-  if (initialSoc < minSoc || initialSoc > maxSoc) {
-    throw new RangeError(
-      `battery.initial_soc (${initialSoc}) must lie within [${minSoc}, ${maxSoc}]`,
-    );
-  }
 
   const usableSocSpan = maxSoc - minSoc;
   const windowCapacityKwh = nominalKwh * usableSocSpan;
   let usableKwh = windowCapacityKwh;
   let usableCapacitySource: 'configured' | 'derived_window' = 'derived_window';
+  let effectiveMaxSoc: StateOfCharge = maxSoc;
 
   if (battery.usable_capacity_kwh !== undefined) {
     const explicitUsable = positiveFinite(
@@ -109,6 +109,20 @@ export function resolveBatterySpec(battery: Battery): BatterySpec {
     }
     usableKwh = explicitUsable;
     usableCapacitySource = 'configured';
+    const derivedUpper = minSoc + explicitUsable / nominalKwh;
+    effectiveMaxSoc = derivedUpper >= maxSoc - 1e-12 ? maxSoc : stateOfCharge(derivedUpper);
+  }
+
+  const upperTol = usableCapacitySource === 'configured' ? 1e-12 : 0;
+  if (initialSoc < minSoc || initialSoc > effectiveMaxSoc + upperTol) {
+    if (usableCapacitySource === 'configured' && effectiveMaxSoc < maxSoc && initialSoc <= maxSoc) {
+      throw new RangeError(
+        `battery.initial_soc (${initialSoc}) exceeds effective maximum SOC (${Number(effectiveMaxSoc.toFixed(6))}) implied by usable_capacity_kwh (${usableKwh} kWh above min_soc ${minSoc})`,
+      );
+    }
+    throw new RangeError(
+      `battery.initial_soc (${initialSoc}) must lie within [${minSoc}, ${effectiveMaxSoc}]`,
+    );
   }
 
   const maxChargeKw = positiveFinite('battery.max_charge_kw', battery.max_charge_kw);
@@ -146,6 +160,8 @@ export function resolveBatterySpec(battery: Battery): BatterySpec {
       Math.max(0, wattHoursFromKilowattHours(kilowattHours(rawInitialUsableKwh))),
     ),
   );
+  const effectiveMaxStoredEnergy = kilowattHours(nominalKwh * effectiveMaxSoc);
+  const effectiveMaxStoredEnergyWh = wattHoursFromKilowattHours(effectiveMaxStoredEnergy);
   const maxChargePowerKw = kilowatts(maxChargeKw);
   const maxDischargePowerKw = kilowatts(maxDischargeKw);
   const oneWayEfficiency = Math.sqrt(battery.round_trip_efficiency);
@@ -171,11 +187,14 @@ export function resolveBatterySpec(battery: Battery): BatterySpec {
     usableSocSpan,
     minSoc,
     maxSoc,
+    effectiveMaxSoc,
     initialSoc,
     initialStoredEnergy,
     initialStoredEnergyWh,
     initialUsableEnergy,
     initialUsableEnergyWh,
+    effectiveMaxStoredEnergy,
+    effectiveMaxStoredEnergyWh,
     maxChargePowerKw,
     maxChargePower: wattsFromKilowatts(maxChargePowerKw),
     maxDischargePowerKw,

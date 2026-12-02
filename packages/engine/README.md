@@ -73,9 +73,9 @@ is introduced; the runner and validation contract are documented in
 
 Task 03.7 (v2.3) adds `resolveTrackerOrientation` for `fixed`, `single_axis_roof` and `dual_axis_ground` arrays with tilt/azimuth limits, deadband hold, night/high-wind stow and actuator energy, and `calculatePvSystemStep` wires dynamic orientation into POA transposition and emits expected clear-sky baselines alongside attributed loss terms. Validation across clear, cloudy, hot and dusty/shaded days is recorded in [`docs/tracking-validation.md`](../../docs/tracking-validation.md).
 
-Task 04.1 adds `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS`, validating nominal/usable capacity, SOC window, initial SOC, charge/discharge power limits, round-trip efficiency and the optional degradation proxy (explicitly marked as an approximation and never remaining-useful-life).
+Task 04.1 adds `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS`, validating nominal/usable capacity, SOC window, `effectiveMaxSoc` upper bound when explicit `usable_capacity_kwh` is configured, initial/reserve SOC consistency, charge/discharge power limits, round-trip efficiency and the optional degradation proxy (explicitly marked as an approximation and never remaining-useful-life).
 
-Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBatteryStep`, `createBatteryModel`, `resolveExclusiveBatteryPowers`), grid exchange/outage/tariff settlement (`calculateGridExchange`, `createGridModel`, `resolveGridStatus`, `transitionGridOutageEvent`, `evaluateTariffCosts`) and integrated storage/microgrid step closure (`settleMicrogridStep`). Simultaneous charge/discharge and simultaneous import/export are prohibited, outage windows emit deterministic `grid-outage` / `grid-return` transitions with zero exchange, unverified tariffs keep economic metrics disabled (`null`), and every step closes the 10-term ledger including rated AC clipping, curtailed surplus, standby and battery losses across 50 seeds × 10,000 randomized steps (`AC-03`).
+Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBatteryStep`, `createBatteryModel`, `resolveExclusiveBatteryPowers`, `assertExclusiveBatteryDispatch`), grid exchange/outage/tariff settlement (`calculateGridExchange`, `createGridModel`, `initialGridStatus`, `resolveGridStatus`, `transitionGridOutageEvent`, `evaluateTariffCosts`) and integrated storage/microgrid step closure (`settleMicrogridStep`). Simultaneous charge/discharge and simultaneous import/export are prohibited at both model and dispatch boundaries, outage windows emit deterministic `grid-outage` / `grid-return` transitions with zero exchange, unverified tariffs keep economic metrics disabled (`null`), and every step closes the 10-term ledger including rated AC clipping, curtailed surplus, standby and battery losses across 50 seeds × 10,000 randomized steps (`AC-03`). Phase `04A` has not yet started.
 
 ## Inputs
 
@@ -225,17 +225,18 @@ cases back through the public API. `node scripts/check-units.mjs` is the accepta
 it crosses every shipped kW and kWh boundary, holds all eighteen SOC fields to the fraction, compiles
 eight deliberately mixed calculations that must each be refused, and feeds nine wrong-scale values
 back through the constructors and the schema audit. `node scripts/check-balance.mjs` is the
-acceptance proof for 02.3: it settles 1224 steps across the three shipped scenarios, one Tunis day
+acceptance proof for 02.3: it settles 1,416 steps across the four shipped scenarios, one Tunis day
 at all four timesteps and both Paris daylight-saving days, keeps every residual inside ±1e-6 Wh, and
 feeds eleven broken ledgers back through the public API. `node scripts/validate-scenarios.mjs` runs the validator over every
 committed scenario. None of the commands needs a build: Node strips the TypeScript types, and
 `erasableSyntaxOnly` keeps the source within what stripping accepts (DEC-033).
 
-**Not covered yet.** Weather, POA, panel temperature, PV DC and inverter AC components are available
-through the engine, but the app does not yet persist the injected weather cache or call them from a
-complete simulation coordinator. Battery/controller and household-dispatch models, full run outputs,
-frontend visualizations and loss-breakdown UI remain future integration work. PVGIS yield calibration
-also remains outstanding; these component calculations are modeled, not measured production.
+**Not covered yet.** Phase 04A (rough live dashboard wiring, 3D cutaway scene and Wokwi HIL loop),
+Phase 05 (household appliance state machines and load traces), Phase 06 (rule baseline, forecast-aware
+scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring, IndexedDB cache persistence
+and ONNX forecasting) remain future integration work and have not yet started. Note that `AC-03`
+verification is implemented and passing in `storage.test.ts` pending owner sign-off renewal in
+`docs/acceptance-checklist.md`.
 
 ## Layout
 

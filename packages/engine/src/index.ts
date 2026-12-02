@@ -130,6 +130,7 @@ export type { Celsius } from './units/temperature.ts';
 export { BATTERY_CHEMISTRY_LABELS, resolveBatterySpec } from './battery/spec.ts';
 export type { BatteryChemistry, BatteryDegradationSpec, BatterySpec } from './battery/spec.ts';
 export {
+  assertExclusiveBatteryDispatch,
   calculateBatteryStep,
   createBatteryModel,
   resolveExclusiveBatteryPowers,
@@ -144,6 +145,7 @@ export {
   calculateGridExchange,
   createGridModel,
   evaluateTariffCosts,
+  initialGridStatus,
   parseOutageWindows,
   resolveGridStatus,
   transitionGridOutageEvent,

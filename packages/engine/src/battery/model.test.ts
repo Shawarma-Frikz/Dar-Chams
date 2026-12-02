@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  assertExclusiveBatteryDispatch,
   calculateBatteryStep,
   createBatteryModel,
   instantFromEpochMilliseconds,
@@ -117,10 +118,12 @@ describe('battery step model and mutual exclusion (04.2, 04.3)', () => {
     expect(alreadyEmpty.stateOfCharge).toBe(battery.min_soc);
     expect(alreadyEmpty.clampedBySocLimit).toBe(true);
 
-    // Configured usable_capacity_kwh tighter than [min_soc, max_soc] bounds usable energy.
+    // Configured usable_capacity_kwh tighter than [min_soc, max_soc] bounds usable energy
+    // and enforces effectiveMaxSoc (0.85 for 10 kWh nominal, 7.5 kWh usable, 10–90% window).
     const tightUsable: Battery = {
       ...battery,
       usable_capacity_kwh: 7.5,
+      initial_soc: 0.85,
     };
     const cappedCharge = calculateBatteryStep({
       system: tightUsable,
@@ -132,10 +135,39 @@ describe('battery step model and mutual exclusion (04.2, 04.3)', () => {
     expect(cappedCharge.usableEnergy).toBeCloseTo(7.5, 6);
     expect(cappedCharge.stateOfCharge).toBeCloseTo(0.85, 6);
     expect(cappedCharge.clampedBySocLimit).toBe(true);
+
+    // Full discharge from effectiveMaxSoc (0.85) down to min_soc (0.10) releases 7.5 kWh, never 8.0 kWh.
+    const fullDrain = calculateBatteryStep({
+      system: { ...tightUsable, max_discharge_kw: 20, round_trip_efficiency: 1 },
+      step: stepOf(60),
+      stateOfCharge: stateOfCharge(0.85),
+      requestedChargePower: watts(0),
+      requestedDischargePower: watts(10_000),
+    });
+    expect(fullDrain.dischargeEnergy).toBeCloseTo(7500, 6);
+    expect(fullDrain.stateOfCharge).toBeCloseTo(0.1, 9);
+    expect(fullDrain.usableEnergy).toBeCloseTo(0, 9);
+
+    // Runtime step also rejects SOC above effectiveMaxSoc (0.90 > 0.85).
+    expect(() =>
+      calculateBatteryStep({
+        system: { ...battery, usable_capacity_kwh: 7.5 },
+        step: stepOf(60),
+        stateOfCharge: stateOfCharge(0.9),
+        requestedChargePower: watts(0),
+        requestedDischargePower: watts(500),
+      }),
+    ).toThrow(/within \[0\.1, 0\.85\]/);
   });
 
-  it('prohibits simultaneous charging and discharging in the same step (FR-BAT-03)', () => {
+  it('prohibits simultaneous charging and discharging at model and dispatch boundaries (FR-BAT-03)', () => {
     const model = createBatteryModel();
+    expect(() => assertExclusiveBatteryDispatch(watts(250), watts(250))).toThrow(
+      /simultaneously charge and discharge/i,
+    );
+    expect(() => assertExclusiveBatteryDispatch(watts(-10), watts(0))).toThrow(/non-negative/i);
+    expect(() => assertExclusiveBatteryDispatch(watts(500), watts(0))).not.toThrow();
+
     expect(() =>
       model.advance({
         system: typicalScenario.battery,

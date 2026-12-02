@@ -9,8 +9,8 @@ import {
   createGridModel,
   createStepGrid,
   evaluateTariffCosts,
+  initialGridStatus,
   parseInstant,
-  resolveGridStatus,
   stepAt,
   transitionGridOutageEvent,
   wattHours,
@@ -89,7 +89,7 @@ describe('grid exchange, outages and unverified tariff gating (04.4)', () => {
 
     const grid = createStepGrid(parseInstant(withOutage.simulation.start), 15, 180);
     const journal = createEventJournal(withOutage.id, withOutage.simulation.seed);
-    let previousStatus = resolveGridStatus(withOutage.grid, stepAt(grid, 0), withOutage.mode);
+    let previousStatus = initialGridStatus(withOutage.mode);
 
     for (let i = 0; i < grid.stepCount; i += 1) {
       const step = stepAt(grid, i);
@@ -125,6 +125,40 @@ describe('grid exchange, outages and unverified tariff gating (04.4)', () => {
     expect(events[1]?.kind).toBe('grid-return');
     expect(events[1]?.stepIndex).toBe(8);
     expect(events[1]?.payload).toEqual({ outageId: 'outage-0', reason: 'restored' });
+
+    // An outage covering step 0 must also log entry at step 0 and restoration when cleared.
+    const step0Outage: Scenario = {
+      ...base,
+      grid: {
+        ...base.grid,
+        outages: [
+          {
+            start: base.simulation.start,
+            end: '2026-06-21T01:00:00+01:00',
+          },
+        ],
+      },
+    };
+    const step0Grid = createStepGrid(parseInstant(step0Outage.simulation.start), 15, 90);
+    const step0Journal = createEventJournal(step0Outage.id, step0Outage.simulation.seed);
+    let step0Status = initialGridStatus(step0Outage.mode);
+    for (let i = 0; i < step0Grid.stepCount; i += 1) {
+      const step = stepAt(step0Grid, i);
+      const settled = calculateGridExchange({
+        connection: step0Outage.grid,
+        step,
+        mode: step0Outage.mode,
+        requestedImportPower: watts(1000),
+        requestedExportPower: watts(0),
+      });
+      const event = transitionGridOutageEvent(step0Status, settled.status, step);
+      if (event) step0Journal.append(event);
+      step0Status = settled.status;
+    }
+    expect(step0Journal.read().map((e) => [e.kind, e.stepIndex])).toEqual([
+      ['grid-outage', 0],
+      ['grid-return', 4],
+    ]);
   });
 
   it('rejects inverted outage windows in scenario invariants', () => {
@@ -157,6 +191,25 @@ describe('grid exchange, outages and unverified tariff gating (04.4)', () => {
     expect(disabled.exportCompensation).toBeNull();
     expect(disabled.netCost).toBeNull();
     expect(disabled.disabledReason).toContain('FR-GRD-03');
+
+    // FR-GRD-03: unverified tariff must remain disabled even if numeric rates are supplied.
+    const unverifiedWithNumbers = evaluateTariffCosts({
+      tariff: {
+        currency: 'TND',
+        verified: false,
+        source: 'Unverified draft numbers',
+        import_bands: [{ up_to_kwh_per_month: null, price_tnd_per_kwh: 0.25 }],
+        fixed_monthly_tnd: 5,
+        export_compensation_tnd_per_kwh: 0.08,
+      },
+      gridImportEnergy: wattHours(25_000),
+      gridExportEnergy: wattHours(5_000),
+      includeFixedMonthly: true,
+    });
+    expect(unverifiedWithNumbers.enabled).toBe(false);
+    expect(unverifiedWithNumbers.importCost).toBeNull();
+    expect(unverifiedWithNumbers.exportCompensation).toBeNull();
+    expect(unverifiedWithNumbers.netCost).toBeNull();
 
     const verifiedFixture: Tariff = {
       currency: 'TND',

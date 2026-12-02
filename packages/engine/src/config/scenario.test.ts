@@ -299,6 +299,27 @@ describe('the scenario contract', () => {
     expect(issueAt(schedulerAboveMax, 'policies.scheduler.reserve_soc')?.code).toBe(
       'relation.policy-reserve-soc',
     );
+
+    // Known regression: 10 kWh nominal, 7.5 kWh usable, 10–90% window => effective max SOC = 0.85.
+    const validBoundary = fixture();
+    validBoundary.battery.nominal_capacity_kwh = 10;
+    validBoundary.battery.min_soc = 0.1;
+    validBoundary.battery.max_soc = 0.9;
+    validBoundary.battery.usable_capacity_kwh = 7.5;
+    validBoundary.battery.initial_soc = 0.85;
+    expect(validator.check(validBoundary).ok).toBe(true);
+
+    const exceedsUsableSoc = structuredClone(validBoundary);
+    exceedsUsableSoc.battery.initial_soc = 0.9;
+    const socStartIssue = issueAt(exceedsUsableSoc, 'battery.initial_soc');
+    expect(socStartIssue?.code).toBe('relation.soc-start');
+    expect(socStartIssue?.message).toContain('usable_capacity_kwh');
+
+    const reserveExceedsUsable = structuredClone(validBoundary);
+    reserveExceedsUsable.policies.scheduler.reserve_soc = 0.88;
+    expect(issueAt(reserveExceedsUsable, 'policies.scheduler.reserve_soc')?.code).toBe(
+      'relation.policy-reserve-soc',
+    );
   });
 
   it('answers a missing unit with the name that carries it', () => {

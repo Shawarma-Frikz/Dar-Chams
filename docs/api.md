@@ -162,7 +162,8 @@ with the engine and not only with the application.
 | `resolveBatterySpec` | function | Validates all battery parameters and resolves canonical quantities, usable capacity and optional degradation-proxy metadata |
 | `BatteryChemistry` | type | `'lfp'`, `'nmc'` or `'lead_acid'` |
 | `BatteryDegradationSpec` | type | Optional annual capacity-fade proxy metadata explicitly marked `approximation: true` and `isRemainingUsefulLife: false` |
-| `BatterySpec` | type | Immutable active battery specification with canonical W/Wh/SOC and display kW/kWh quantities |
+| `BatterySpec` | type | Immutable active battery specification with canonical W/Wh/SOC, `effectiveMaxSoc` upper bound and display kW/kWh quantities |
+| `assertExclusiveBatteryDispatch` | function | Validates finite, non-negative, mutually exclusive charge/discharge power requests at model and dispatch boundaries (FR-BAT-03) |
 | `calculateBatteryStep` | function | Advances battery SOC, stored/usable kWh/Wh and loss using one-way efficiencies, power/SOC clamping and charge/discharge mutual exclusion |
 | `createBatteryModel` | function | Builds the phase-02.4 `BatteryModel` from the deterministic phase-04 energy-bucket step model |
 | `resolveExclusiveBatteryPowers` | function | Resolves a signed net bus surplus or deficit into mutually exclusive charge or discharge requests |
@@ -172,6 +173,7 @@ with the engine and not only with the application.
 | `calculateGridExchange` | function | Clamps grid import/export requests to configured limits and zeros exchange during `off_grid` or active outage windows |
 | `createGridModel` | function | Builds the phase-02.4 `GridModel` backed by deterministic limit and outage enforcement |
 | `evaluateTariffCosts` | function | Evaluates tiered grid import/export costs when verified, and returns disabled `null` metrics whenever `tariff.verified` is `false` (FR-GRD-03) |
+| `initialGridStatus` | function | Returns pre-step baseline grid connectivity state before step 0 runs (`connected` or `islanded` for `off_grid`) |
 | `parseOutageWindows` | function | Parses and validates scenario outage windows into indexed epoch-millisecond intervals |
 | `resolveGridStatus` | function | Determines `'connected'` vs `'islanded'` status and active outage ID for a simulation step |
 | `transitionGridOutageEvent` | function | Emits deterministic `grid-outage` or `grid-return` event inputs across connectivity transitions |

@@ -116,7 +116,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
         <div class="phase-no">00</div>
         <div><p class="eyebrow">PHASE 00 · Week 1 · COMPLETED (00.1–00.8)</p><h2>Project definition &amp; engineering decisions</h2><p class="phase-desc">Lock what Dar Chams is, what it is not, and keep registers synchronized with the v2.3 tracking and low-voltage HIL scope.</p></div>
       </div>
-      <div class="deliverable"><span>PHASE OUTPUT</span><strong>Scope brief, requirements register, decision log, provenance register, signed checklist, three scenarios</strong></div>
+      <div class="deliverable"><span>PHASE OUTPUT</span><strong>Scope brief, requirements register, decision log, provenance register, signed checklist, four scenarios</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
         <tr><td class="task-id">00.1</td><td><strong>Write the product statement</strong><p>Describe Dar Chams as a simulation-first residential solar microgrid and energy-management digital twin with sun-tracking and a low-voltage HIL embedded lab.</p></td><td><span class="done-label">DONE WHEN</span><p>One paragraph appears in README and report; it explicitly distinguishes simulated/low-voltage HIL from mains control.</p></td></tr>
         <tr><td class="task-id">00.2</td><td><strong>Define the operating scenario</strong><p>Specify residential property, grid-connected or off-grid mode, location/timezone, fixed or tracking PV array, inverter limits, battery abstraction, and household profile.</p></td><td><span class="done-label">DONE WHEN</span><p>A scenario file describes the complete installation without hard-coded values in simulation code.</p></td></tr>
@@ -183,7 +183,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-04">
       <div class="phase-head">
         <div class="phase-no">04</div>
-        <div><p class="eyebrow">PHASE 04 · Week 6 · IN PROGRESS (04.1 DONE · 04.2–04.5 REMAIN)</p><h2>Battery, inverter, grid &amp; storage</h2><p class="phase-desc">Represent storage constraints (SOC and stored kWh), priority reserve thresholds, and conversion losses cleanly.</p></div>
+        <div><p class="eyebrow">PHASE 04 · Week 6 · COMPLETED (04.1–04.5 · AC-03 EVIDENCE READY FOR CHECKLIST SIGN-OFF)</p><h2>Battery, inverter, grid &amp; storage</h2><p class="phase-desc">Represent storage constraints (SOC and stored kWh), priority reserve thresholds, and conversion losses cleanly.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Battery and power-conversion models</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -198,7 +198,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section slice-highlight" id="phase-04a">
       <div class="phase-head">
         <div class="phase-no">04A</div>
-        <div><p class="eyebrow">PHASE 04A · Weeks 7–8 (2 Weeks) · ROUGH VERTICAL SLICE</p><h2>End-to-end rough vertical slice (Engine → 3D → Wokwi)</h2><p class="phase-desc">Treat this as a rough, working integration prototype—not polished UI. Give it two full weeks to prove the complete loop (engine, battery kWh/SOC readout, loss chart, tilting 3D panel, and Wokwi HIL over MQTT-over-WSS) before investing in Phases 05–07.</p></div>
+        <div><p class="eyebrow">PHASE 04A · Weeks 7–8 (2 Weeks) · ROUGH VERTICAL SLICE · NOT STARTED (NEXT)</p><h2>End-to-end rough vertical slice (Engine → 3D → Wokwi)</h2><p class="phase-desc">Treat this as a rough, working integration prototype—not polished UI. Give it two full weeks to prove the complete loop (engine, battery kWh/SOC readout, loss chart, tilting 3D panel, and Wokwi HIL over MQTT-over-WSS) before investing in Phases 05–07.</p></div>
       </div>
       <div class="deliverable"><span>SLICE OUTPUT</span><strong>Rough end-to-end prototype: 24h engine + battery kWh/SOC + loss chart + tilting 3D panel + Wokwi servo &amp; 3-tier LEDs</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>

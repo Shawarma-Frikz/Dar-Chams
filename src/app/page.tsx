@@ -79,6 +79,10 @@ export default function OverviewPage() {
     path.join(process.cwd(), 'fixtures/wokwi-04a-60s.jsonl'),
     'utf8',
   );
+  const offlineReplayMetaJson = fs.readFileSync(
+    path.join(process.cwd(), 'fixtures/wokwi-04a-60s.meta.json'),
+    'utf8',
+  );
 
   return (
     <>
@@ -88,7 +92,11 @@ export default function OverviewPage() {
         lede="Dar Chams (دار شمس), the house of the sun, models a photovoltaic array, battery, grid connection and household inside a deterministic engine. Scrub the rough Phase 04A vertical slice below to inspect PV tracking, 03.5 loss breakdown, battery kWh/SOC, 3D cutaway roof tilt, and Wokwi low-voltage HIL / offline replay."
       />
 
-      <VerticalSliceOverview scenarios={SLICE_SCENARIOS} offlineReplayJsonl={offlineReplayJsonl} />
+      <VerticalSliceOverview
+        scenarios={SLICE_SCENARIOS}
+        offlineReplayJsonl={offlineReplayJsonl}
+        offlineReplayMetaJson={offlineReplayMetaJson}
+      />
 
       <section className="mt-12 grid gap-8 border-b border-rule pb-12 md:grid-cols-[1fr_2fr]">
         <h2 className="font-display text-2xl text-ink">State of the build</h2>

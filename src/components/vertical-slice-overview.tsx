@@ -9,11 +9,13 @@ import {
   type WokwiTelemetryFrame,
 } from '@dar-chams/engine';
 import {
+  buildRedactedTopicPaths,
   connectWokwiBridge,
   DEFAULT_WOKWI_CONFIG,
-  isValidTopicPrefix,
+  validateWokwiConnectionConfig,
   type WokwiBridgeHandle,
 } from '@/lib/hil/mqtt-bridge';
+import { parseReplayFixtureMetadata } from '@/lib/hil/replay-provenance';
 import { LossBreakdownChart } from './loss-breakdown-chart';
 import { RoughHouseTwin } from './rough-house-twin';
 
@@ -22,11 +24,13 @@ type SliceSourceMode = 'scenario' | 'wokwi' | 'replay';
 interface VerticalSliceOverviewProps {
   readonly scenarios: readonly Scenario[];
   readonly offlineReplayJsonl: string;
+  readonly offlineReplayMetaJson: string;
 }
 
 export function VerticalSliceOverview({
   scenarios,
   offlineReplayJsonl,
+  offlineReplayMetaJson,
 }: VerticalSliceOverviewProps) {
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(
     scenarios.find((s) => s.id === 'tunis-tracking-v1')?.id ?? scenarios[0]!.id,
@@ -37,12 +41,14 @@ export function VerticalSliceOverview({
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 4 | 12>(4);
 
   const [topicPrefix, setTopicPrefix] = useState(DEFAULT_WOKWI_CONFIG.topicPrefix);
+  const [hilSiteId, setHilSiteId] = useState(DEFAULT_WOKWI_CONFIG.siteId);
+  const [hilDeviceId, setHilDeviceId] = useState(DEFAULT_WOKWI_CONFIG.deviceId);
   const [downlinkEnabled, setDownlinkEnabled] = useState(false);
   const [mqttStatus, setMqttStatus] = useState<
     'disconnected' | 'connecting' | 'connected' | 'error'
   >('disconnected');
   const [mqttDetail, setMqttDetail] = useState(
-    'Offline / disconnected. Paste your session random prefix or switch to Offline Replay.',
+    'Offline / disconnected. Configure matching .env.local + embedded/include/secrets.h values or use Offline Replay.',
   );
   const [liveFrame, setLiveFrame] = useState<WokwiTelemetryFrame | null>(null);
   const bridgeRef = useRef<WokwiBridgeHandle | null>(null);
@@ -57,6 +63,25 @@ export function VerticalSliceOverview({
   const replayFrames = useMemo(
     () => parseWokwiReplayJsonl(offlineReplayJsonl),
     [offlineReplayJsonl],
+  );
+  const replayMeta = useMemo(
+    () => parseReplayFixtureMetadata(offlineReplayMetaJson),
+    [offlineReplayMetaJson],
+  );
+
+  const wokwiValidation = useMemo(
+    () =>
+      validateWokwiConnectionConfig({
+        brokerUrl: DEFAULT_WOKWI_CONFIG.brokerUrl,
+        topicPrefix,
+        siteId: hilSiteId,
+        deviceId: hilDeviceId,
+      }),
+    [topicPrefix, hilSiteId, hilDeviceId],
+  );
+  const redactedTopics = useMemo(
+    () => buildRedactedTopicPaths({ siteId: hilSiteId, deviceId: hilDeviceId }),
+    [hilSiteId, hilDeviceId],
   );
 
   const safeIndex = Math.min(stepIndex, sliceRun.steps.length - 1);
@@ -101,10 +126,12 @@ export function VerticalSliceOverview({
 
   function handleConnectWokwi() {
     bridgeRef.current?.disconnect();
+    setLiveFrame(null);
     const handle = connectWokwiBridge(
       {
         ...DEFAULT_WOKWI_CONFIG,
-        siteId: activeScenario.id,
+        siteId: hilSiteId,
+        deviceId: hilDeviceId,
         topicPrefix,
       },
       {
@@ -126,6 +153,35 @@ export function VerticalSliceOverview({
     setMqttStatus('disconnected');
     setMqttDetail('Disconnected from Wokwi MQTT-over-WSS.');
   }
+
+  const wokwiBadge =
+    mqttStatus === 'connected' && liveFrame
+      ? {
+          label: 'LIVE WOKWI · RECEIVING',
+          className: 'border-cell bg-cell-soft text-cell',
+        }
+      : mqttStatus === 'connected'
+        ? {
+            label: 'BROKER CONNECTED · AWAITING ESP32 UPLINK',
+            className: 'border-sun bg-sun-soft text-sun-ink',
+          }
+        : mqttStatus === 'connecting'
+          ? {
+              label: 'CONNECTING TO BROKER',
+              className: 'border-blue bg-blue-soft text-blue-deep',
+            }
+          : mqttStatus === 'error'
+            ? {
+                label: 'MQTT ERROR / UNAVAILABLE',
+                className: 'border-load bg-load-soft text-load',
+              }
+            : {
+                label: sourceMode === 'wokwi' ? 'DISCONNECTED' : 'OFFLINE',
+                className:
+                  sourceMode === 'wokwi'
+                    ? 'border-load bg-load-soft text-load'
+                    : 'border-rule2 bg-surface text-ink2',
+              };
 
   return (
     <section
@@ -194,7 +250,7 @@ export function VerticalSliceOverview({
             className="mt-1.5 w-full border border-rule2 bg-inset px-3 py-2 font-mono text-xs text-ink"
           >
             <option value="scenario">Scenario simulation (100% offline)</option>
-            <option value="replay">Offline 60s JSONL replay (Wi-Fi off)</option>
+            <option value="replay">Offline Wokwi JSONL replay (Wi-Fi off)</option>
             <option value="wokwi">Wokwi HIL via MQTT-over-WSS</option>
           </select>
         </div>
@@ -339,10 +395,42 @@ export function VerticalSliceOverview({
               Tasks 04A.3 &amp; 04A.4 · Wokwi Low-Voltage HIL (&lt;= 5V, CON-15) &amp; Offline
               Replay
             </p>
-            <p className="mt-1 text-xs text-ink2">{mqttDetail}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <span
+                className={`border px-2 py-0.5 font-mono text-[10px] uppercase ${wokwiBadge.className}`}
+              >
+                {wokwiBadge.label}
+              </span>
+              <span className="font-mono text-[11px] text-muted">{redactedTopics.uplink}</span>
+            </div>
+            <p
+              className={`mt-1.5 text-xs ${
+                mqttStatus === 'error' || (sourceMode === 'wokwi' && mqttStatus === 'disconnected')
+                  ? 'font-medium text-load'
+                  : 'text-ink2'
+              }`}
+            >
+              {mqttDetail}
+            </p>
           </div>
           {sourceMode === 'wokwi' ? (
             <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={hilSiteId}
+                onChange={(e) => setHilSiteId(e.target.value)}
+                placeholder="DAR_CHAMS_SITE_ID"
+                aria-label="Wokwi MQTT Site ID"
+                className="w-36 border border-rule2 bg-surface px-2.5 py-1 font-mono text-xs text-ink"
+              />
+              <input
+                type="text"
+                value={hilDeviceId}
+                onChange={(e) => setHilDeviceId(e.target.value)}
+                placeholder="DAR_CHAMS_DEVICE_ID"
+                aria-label="Wokwi MQTT Device ID"
+                className="w-36 border border-rule2 bg-surface px-2.5 py-1 font-mono text-xs text-ink"
+              />
               <input
                 type="password"
                 value={topicPrefix}
@@ -371,7 +459,7 @@ export function VerticalSliceOverview({
                 <button
                   type="button"
                   onClick={handleConnectWokwi}
-                  disabled={!isValidTopicPrefix(topicPrefix)}
+                  disabled={!wokwiValidation.ok}
                   className="border border-blue bg-blue-soft px-3 py-1 font-mono text-xs text-blue-deep uppercase disabled:opacity-50"
                 >
                   Connect WSS
@@ -381,8 +469,50 @@ export function VerticalSliceOverview({
           ) : null}
         </div>
 
+        {sourceMode === 'wokwi' && !wokwiValidation.ok ? (
+          <p className="mt-2 border border-load bg-load-soft px-3 py-1.5 font-mono text-[11px] text-load">
+            Config check: {wokwiValidation.reason}
+          </p>
+        ) : null}
+
+        {sourceMode === 'wokwi' && hilSiteId.trim() !== activeScenario.id ? (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border border-sun bg-sun-soft px-3 py-1.5 font-mono text-[11px] text-sun-ink">
+            <span>
+              MQTT Site ID ({hilSiteId.trim() || 'unset'}) differs from chart preset (
+              {activeScenario.id}). Keep Site ID aligned with DAR_CHAMS_SITE_ID in
+              embedded/include/secrets.h.
+            </span>
+            <button
+              type="button"
+              onClick={() => setHilSiteId(activeScenario.id)}
+              className="border border-sun px-2 py-0.5 text-[10px] uppercase"
+            >
+              Match preset
+            </button>
+          </div>
+        ) : null}
+
+        {sourceMode === 'replay' ? (
+          <div
+            className={`mt-3 border px-3 py-2 font-mono text-[11px] ${
+              replayMeta.genuineCaptureVerified
+                ? 'border-cell bg-cell-soft text-cell'
+                : 'border-sun bg-sun-soft text-sun-ink'
+            }`}
+          >
+            {replayMeta.genuineCaptureVerified
+              ? `Replay Provenance: Genuine Wokwi capture recorded ${replayMeta.recordedAtUtc} (${replayMeta.sampleCount} frames, ${replayMeta.uptimeRangeSeconds[1] - replayMeta.uptimeRangeSeconds[0]} s sim span across uptime ${replayMeta.uptimeRangeSeconds[0]}–${replayMeta.uptimeRangeSeconds[1]} s).`
+              : `Replay Provenance: Synthetic placeholder fixture (${replayMeta.sampleCount} frames, ${replayMeta.uptimeRangeSeconds[0]}–${replayMeta.uptimeRangeSeconds[1]} s) — NOT yet a live Wokwi capture. Run scripts/capture-wokwi-fixture.mjs with live Wokwi to record genuine 04A.4 capture provenance.`}
+          </div>
+        ) : null}
+
         {displayedHilFrame ? (
           <div className="mt-3 grid gap-3 border-t border-rule pt-3 font-mono text-xs text-ink sm:grid-cols-4">
+            {sourceMode === 'wokwi' && mqttStatus !== 'connected' ? (
+              <p className="col-span-full font-mono text-[11px] text-load uppercase">
+                Last received telemetry (STALE — {mqttStatus})
+              </p>
+            ) : null}
             <div>
               <span className="block text-[10px] text-muted uppercase">
                 MET-93 · Class {displayedHilFrame.provenance}
@@ -407,15 +537,19 @@ export function VerticalSliceOverview({
               </span>
               <span>
                 Servo {displayedHilFrame.actuators.servoTiltDeg.toFixed(1)}° ·{' '}
-                {displayedHilFrame.actuators.stowed ? 'STOWED' : 'ACTIVE'}
+                {displayedHilFrame.actuators.stowed ? 'STOWED' : 'ACTIVE'} · LEDs{' '}
+                {displayedHilFrame.actuators.tier1On ? '1' : '0'}/
+                {displayedHilFrame.actuators.tier2On ? '1' : '0'}/
+                {displayedHilFrame.actuators.tier3On ? '1' : '0'}
               </span>
             </div>
           </div>
         ) : (
           <p className="mt-3 border-t border-rule pt-3 font-mono text-[11px] text-ink2">
-            Offline 60s fixture ready ({replayFrames.length} frames loaded from committed
-            fixtures/wokwi-04a-60s.jsonl). Switch Data / HIL mode to Offline Replay to play without
-            network.
+            Offline fixture ready ({replayFrames.length} frames, uptime{' '}
+            {replayMeta.uptimeRangeSeconds[0]}–{replayMeta.uptimeRangeSeconds[1]} s loaded from{' '}
+            {replayMeta.fixture}; status: {replayMeta.captureKind}). Switch Data / HIL mode to
+            Offline Wokwi JSONL replay to play without network.
           </p>
         )}
       </div>

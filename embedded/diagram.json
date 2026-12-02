@@ -6,73 +6,73 @@
     {
       "type": "board-esp32-devkit-v1",
       "id": "esp",
-      "top": 40,
+      "top": 20,
       "left": 0,
       "attrs": {}
     },
     {
       "type": "wokwi-dht22",
       "id": "dht1",
-      "top": -60,
-      "left": -180,
+      "top": -120,
+      "left": -210,
       "attrs": { "temperature": "28", "humidity": "45" }
     },
     {
       "type": "wokwi-photoresistor-sensor",
       "id": "ldr1",
-      "top": 60,
-      "left": -220,
+      "top": 95,
+      "left": -270,
       "attrs": { "lux": "600" }
     },
     {
       "type": "wokwi-servo",
       "id": "servo1",
-      "top": -50,
+      "top": -65,
       "left": 210,
       "attrs": { "horn": "single" }
     },
     {
       "type": "wokwi-led",
       "id": "led_t1",
-      "top": 120,
-      "left": 210,
+      "top": 110,
+      "left": 200,
       "attrs": { "color": "blue", "label": "Tier 1 Critical" }
     },
     {
       "type": "wokwi-led",
       "id": "led_t2",
-      "top": 120,
-      "left": 265,
+      "top": 110,
+      "left": 285,
       "attrs": { "color": "yellow", "label": "Tier 2 Flexible" }
     },
     {
       "type": "wokwi-led",
       "id": "led_t3",
-      "top": 120,
-      "left": 320,
+      "top": 110,
+      "left": 370,
       "attrs": { "color": "red", "label": "Tier 3 Discretionary" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_t1",
-      "top": 195,
-      "left": 205,
+      "top": 190,
+      "left": 195,
       "rotate": 90,
       "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_t2",
-      "top": 195,
-      "left": 260,
+      "top": 190,
+      "left": 280,
       "rotate": 90,
       "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-resistor",
       "id": "r_t3",
-      "top": 195,
-      "left": 315,
+      "top": 190,
+      "left": 365,
       "rotate": 90,
       "attrs": { "value": "220" }
     }
@@ -82,22 +82,22 @@
     ["esp:RX0", "$serialMonitor:TX", "", []],
     ["dht1:VCC", "esp:3V3", "red", ["v0"]],
     ["dht1:GND", "esp:GND.1", "black", ["v0"]],
-    ["dht1:SDA", "esp:4", "green", ["v0"]],
+    ["dht1:SDA", "esp:D4", "green", ["v0"]],
     ["ldr1:VCC", "esp:3V3", "red", ["v0"]],
     ["ldr1:GND", "esp:GND.1", "black", ["v0"]],
-    ["ldr1:AO", "esp:34", "gold", ["v0"]],
+    ["ldr1:AO", "esp:D34", "gold", ["v0"]],
     ["servo1:V+", "esp:VIN", "red", ["v0"]],
     ["servo1:GND", "esp:GND.2", "black", ["v0"]],
-    ["servo1:PWM", "esp:18", "orange", ["v0"]],
-    ["esp:25", "led_t1:A", "blue", ["v0"]],
+    ["servo1:PWM", "esp:D18", "orange", ["v0"]],
+    ["esp:D25", "led_t1:A", "blue", ["v0"]],
     ["led_t1:C", "r_t1:1", "black", ["v0"]],
-    ["r_t1:2", "esp:GND.3", "black", ["v0"]],
-    ["esp:26", "led_t2:A", "yellow", ["v0"]],
+    ["r_t1:2", "esp:GND.2", "black", ["v0"]],
+    ["esp:D26", "led_t2:A", "yellow", ["v0"]],
     ["led_t2:C", "r_t2:1", "black", ["v0"]],
-    ["r_t2:2", "esp:GND.3", "black", ["v0"]],
-    ["esp:27", "led_t3:A", "red", ["v0"]],
+    ["r_t2:2", "esp:GND.2", "black", ["v0"]],
+    ["esp:D27", "led_t3:A", "red", ["v0"]],
     ["led_t3:C", "r_t3:1", "black", ["v0"]],
-    ["r_t3:2", "esp:GND.3", "black", ["v0"]]
+    ["r_t3:2", "esp:GND.2", "black", ["v0"]]
   ],
   "dependencies": {}
 }

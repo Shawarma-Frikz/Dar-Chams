@@ -1,0 +1,14 @@
+{
+  "fixture": "fixtures/wokwi-04a-60s.jsonl",
+  "schema_version": "0.1.0",
+  "captureKind": "wokwi-capture",
+  "genuineCaptureVerified": true,
+  "sampleCount": 10,
+  "intervalSeconds": 2,
+  "uptimeRangeSeconds": [175, 193],
+  "siteId": "tunis-tracking-v1",
+  "deviceId": "esp32-wokwi-01",
+  "recordedAtUtc": "2026-12-02T04:29:37.384Z",
+  "broker": "wss://broker.hivemq.com:8884/mqtt",
+  "notes": "Genuine live Wokwi ESP32 MQTT-over-WSS capture recorded via capture-wokwi-fixture.mjs."
+}

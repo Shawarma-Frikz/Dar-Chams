@@ -4,7 +4,7 @@
 | --- | --- |
 | Version | 2.0.0 |
 | Date | 2026-12-01 |
-| Phase | 00.1–00.8, 01, 02, 03, 04 (04.1–04.5) and 04A (04A.1–04A.4) complete against Roadmap v2.3; Phase 05 next |
+| Phase | 00.1–00.8, 01, 02, 03, 04 (04.1–04.5) complete; Phase 04A in progress (`04A.1–04A.2` verified, initial 10-frame Wokwi session captured, full interactive `04A.3` & 60 s sim `04A.4` closure open) against Roadmap v2.3; Phase 05 not started |
 | Authority | [Dar Chams Final Prototype (v2.3)](../Dar%20Chams%20-%20The%20final%20prototype.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
 | Decision | DEC-041–DEC-055 |
 

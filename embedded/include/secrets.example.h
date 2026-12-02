@@ -7,5 +7,5 @@
 #define DAR_CHAMS_MQTT_HOST "broker.hivemq.com"
 #define DAR_CHAMS_MQTT_PORT 1883
 #define DAR_CHAMS_TOPIC_PREFIX "replace-with-long-random-prefix"
-#define DAR_CHAMS_SITE_ID "tunis-typical-v1"
+#define DAR_CHAMS_SITE_ID "tunis-tracking-v1"
 #define DAR_CHAMS_DEVICE_ID "esp32-wokwi-01"

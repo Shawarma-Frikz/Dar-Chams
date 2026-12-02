@@ -241,8 +241,7 @@ committed scenario. None of the commands needs a build: Node strips the TypeScri
 
 **Not covered yet.** Phase 05 (household appliance state machines and load traces), Phase 06 (rule
 baseline, forecast-aware scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring,
-IndexedDB cache persistence and ONNX forecasting) remain future integration work; Phase 04A (`04A.1–04A.4`)
-is now wired end-to-end as the rough vertical slice. `AC-03` is Met in signed checklist v1.5.0,
+IndexedDB cache persistence and ONNX forecasting) remain unstarted future integration work; Phase 04A (`04A.1–04A.2`) and offline HIL replay/firmware components are verified alongside an initial `10`-frame live Wokwi capture (`175–193 s`), while full interactive `04A.3` verification and a `>= 60 s` simulated-uptime capture (`04A.4`) remain open (`AC-36` Pending). `AC-03` is Met in signed checklist v1.5.0,
 with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
 
 ## Layout

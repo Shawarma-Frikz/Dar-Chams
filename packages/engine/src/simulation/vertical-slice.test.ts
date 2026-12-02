@@ -76,18 +76,35 @@ describe('Phase 04A vertical slice coordinator & offline HIL replay (04A.1, 04A.
     expect(nightCmd.stow).toBe(true);
   });
 
-  it('parses the committed 60-second offline JSONL replay fixture deterministically and rejects invalid units', () => {
+  it('parses the committed offline JSONL replay fixture deterministically, matches its provenance metadata, and rejects invalid units', () => {
     const jsonl = readFileSync(join(ROOT, 'fixtures', 'wokwi-04a-60s.jsonl'), 'utf8');
+    const meta = JSON.parse(
+      readFileSync(join(ROOT, 'fixtures', 'wokwi-04a-60s.meta.json'), 'utf8'),
+    ) as {
+      captureKind: string;
+      genuineCaptureVerified: boolean;
+      sampleCount: number;
+      uptimeRangeSeconds: [number, number];
+      recordedAtUtc: string | null;
+    };
     const first = parseWokwiReplayJsonl(jsonl);
     const second = parseWokwiReplayJsonl(jsonl);
 
-    expect(first).toHaveLength(30);
+    expect(first.length).toBeGreaterThan(0);
+    expect(first).toHaveLength(meta.sampleCount);
     expect(first).toEqual(second);
-    expect(first[0]?.actuators.enabled).toBe(false);
-    expect(first[0]?.actuators.stowed).toBe(true);
-    expect(first[0]?.uptimeS).toBe(0);
-    expect(first.at(-1)?.uptimeS).toBe(58);
+    expect(first[0]?.uptimeS).toBe(meta.uptimeRangeSeconds[0]);
+    expect(first.at(-1)?.uptimeS).toBe(meta.uptimeRangeSeconds[1]);
     expect(first.every((f) => f.provenance === 'S')).toBe(true);
+    for (let i = 1; i < first.length; i += 1) {
+      expect(first[i]!.sequence).toBeGreaterThan(first[i - 1]!.sequence);
+      expect(first[i]!.uptimeS).toBeGreaterThanOrEqual(first[i - 1]!.uptimeS);
+    }
+    if (meta.captureKind === 'wokwi-capture') {
+      expect(meta.genuineCaptureVerified).toBe(true);
+      expect(typeof meta.recordedAtUtc).toBe('string');
+      expect(first.every((f) => f.sourceMode === 'wokwi')).toBe(true);
+    }
 
     expect(() =>
       parseWokwiTelemetryPayload({

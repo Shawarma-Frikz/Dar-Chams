@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import type { VerticalSliceStepSnapshot } from '@dar-chams/engine';
 import {
   Bar,
@@ -14,12 +15,20 @@ import {
   YAxis,
 } from 'recharts';
 
+const subscribeNoop = () => () => undefined;
+
 interface LossBreakdownChartProps {
   readonly steps: readonly VerticalSliceStepSnapshot[];
   readonly activeIndex: number;
 }
 
 export function LossBreakdownChart({ steps, activeIndex }: LossBreakdownChartProps) {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+
   const data = steps.map((step) => ({
     time: step.localTimeLabel,
     expectedWh: Number(step.lossesWh.expectedClearSkyAcWh.toFixed(1)),
@@ -50,45 +59,63 @@ export function LossBreakdownChart({ steps, activeIndex }: LossBreakdownChartPro
       </div>
 
       <div className="h-72 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
-            <XAxis dataKey="time" minTickGap={28} tick={{ fontSize: 11, fill: 'var(--muted)' }} />
-            <YAxis tick={{ fontSize: 11, fill: 'var(--muted)' }} unit=" Wh" width={64} />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--rule2)',
-                fontSize: '12px',
-                color: 'var(--ink)',
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: '11px' }} />
-            <Bar dataKey="cloudWh" name="Cloud loss (Wh)" stackId="loss" fill="#6b7a8c" />
-            <Bar dataKey="soilingWh" name="Dust/soiling loss (Wh)" stackId="loss" fill="#b26b00" />
-            <Bar dataKey="shadingWh" name="Shading loss (Wh)" stackId="loss" fill="#b02a52" />
-            <Bar dataKey="thermalWh" name="Thermal derate (Wh)" stackId="loss" fill="#efa51a" />
-            <Bar dataKey="clippingWh" name="Clipping/curtail (Wh)" stackId="loss" fill="#0f7b6c" />
-            <Line
-              type="monotone"
-              dataKey="expectedWh"
-              name="Expected clear-sky AC (Wh)"
-              stroke="#1456a0"
-              strokeWidth={2}
-              dot={false}
-              strokeDasharray="4 3"
-            />
-            <Line
-              type="monotone"
-              dataKey="actualWh"
-              name="Delivered PV AC (Wh)"
-              stroke="#0e1b2c"
-              strokeWidth={2}
-              dot={false}
-            />
-            {activeTime ? <ReferenceLine x={activeTime} stroke="#b02a52" strokeWidth={2} /> : null}
-          </ComposedChart>
-        </ResponsiveContainer>
+        {mounted ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
+              <XAxis dataKey="time" minTickGap={28} tick={{ fontSize: 11, fill: 'var(--muted)' }} />
+              <YAxis tick={{ fontSize: 11, fill: 'var(--muted)' }} unit=" Wh" width={64} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--rule2)',
+                  fontSize: '12px',
+                  color: 'var(--ink)',
+                }}
+              />
+              <Legend wrapperStyle={{ fontSize: '11px' }} />
+              <Bar dataKey="cloudWh" name="Cloud loss (Wh)" stackId="loss" fill="#6b7a8c" />
+              <Bar
+                dataKey="soilingWh"
+                name="Dust/soiling loss (Wh)"
+                stackId="loss"
+                fill="#b26b00"
+              />
+              <Bar dataKey="shadingWh" name="Shading loss (Wh)" stackId="loss" fill="#b02a52" />
+              <Bar dataKey="thermalWh" name="Thermal derate (Wh)" stackId="loss" fill="#efa51a" />
+              <Bar
+                dataKey="clippingWh"
+                name="Clipping/curtail (Wh)"
+                stackId="loss"
+                fill="#0f7b6c"
+              />
+              <Line
+                type="monotone"
+                dataKey="expectedWh"
+                name="Expected clear-sky AC (Wh)"
+                stroke="#1456a0"
+                strokeWidth={2}
+                dot={false}
+                strokeDasharray="4 3"
+              />
+              <Line
+                type="monotone"
+                dataKey="actualWh"
+                name="Delivered PV AC (Wh)"
+                stroke="#0e1b2c"
+                strokeWidth={2}
+                dot={false}
+              />
+              {activeTime ? (
+                <ReferenceLine x={activeTime} stroke="#b02a52" strokeWidth={2} />
+              ) : null}
+            </ComposedChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="flex h-full items-center justify-center border border-rule bg-inset font-mono text-xs text-muted">
+            Loading 03.5 loss-breakdown chart…
+          </div>
+        )}
       </div>
     </div>
   );

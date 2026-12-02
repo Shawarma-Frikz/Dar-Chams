@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.3.0 (signed) |
-| Date | 2026-12-01 |
-| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.3.0 closes AC-06 fixed-tilt yield evidence and reconciles AC-36 for v2.3 tracking & low-voltage HIL (DEC-054, DEC-055) |
+| Version | 1.4.0 (signed) |
+| Date | 2026-12-02 |
+| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.4.0 records evidence for AC-01, AC-02, AC-04, AC-05, AC-21 and AC-22 (DEC-054, DEC-055) |
 | Owner | Author (sole developer) |
-| Content digest (sha256) | f37b8953a96c7dde463c3f5defed5727538d64e201aab375be8f2ed01457374b |
+| Content digest (sha256) | 5d286634a6035a7018bb49f9eb4c60d1790f8012f99fcd1ce9b53d3ba177b049 |
 
 A phase is complete when its acceptance evidence exists, not when its screen exists. This checklist is the agreed definition of success; evidence is recorded next to each row as phases finish. `scripts/check-acceptance.mjs` verifies its structure, the six task-00.6 headline targets, every cross-document AC reference and the content digest below; an edit after signing invalidates the digest until the sign-off is renewed.
 
@@ -19,10 +19,10 @@ A phase is complete when its acceptance evidence exists, not when its screen exi
 | Task | Criterion | Artifact | Status |
 | --- | --- | --- | --- |
 | 00.1 | One paragraph in README and report; no claim of controlling a real installation | [`README.md`](../README.md), [`report/01`](report/01-product-statement.md) | **Met** |
-| 00.2 | A scenario file describes the complete installation without hard-coded values | [`scenarios/tunis-typical-v1.json`](../scenarios/tunis-typical-v1.json), [`scenario.schema.json`](../scenarios/scenario.schema.json), [`scenarios/README.md`](../scenarios/README.md) | **Met** (three validated scenarios; tariff intentionally unverified) |
+| 00.2 | A scenario file describes the complete installation without hard-coded values | [`scenarios/tunis-typical-v1.json`](../scenarios/tunis-typical-v1.json), [`scenario.schema.json`](../scenarios/scenario.schema.json), [`scenarios/README.md`](../scenarios/README.md) | **Met** (four validated scenarios; tariff intentionally unverified) |
 | 00.3 | Every MVP item has an owner, test and acceptance criterion; optional features separated | [Scope brief §6](00-scope-brief.md#6--mvp-boundary) | **Met** — 10 items, 2 supporting items and the embedded track, each with domain owner, test and `AC` reference; Should/Could/Won't separated with admission rules |
-| 00.4 | No requirement is a vague phrase; each is testable with a verification method | [Requirements register](requirements.md) | **Met** — 85 FR, 11 NFR, 14 constraints and 10 external dependencies, each with priority, verification method, dependency and phase; wording and structure machine-checked |
-| 00.5 | Every displayed metric has a source type and unit | [Simulation truth and provenance](data-provenance.md), [metric register](metric-register.json), [`check-provenance.mjs`](../scripts/check-provenance.mjs) | **Met** — 97 metrics, each with class, unit, source, inputs and gate; class M restricted to bench channels behind `hardware.*` gates; register, generated tables and declared counts machine-checked. Enforcement in the build verified in phases 09–10 (AC-20, AC-28) |
+| 00.4 | No requirement is a vague phrase; each is testable with a verification method | [Requirements register](requirements.md) | **Met** — 85 FR, 11 NFR, 15 constraints and 10 external dependencies, each with priority, verification method, dependency and phase; wording and structure machine-checked |
+| 00.5 | Every displayed metric has a source type and unit | [Simulation truth and provenance](data-provenance.md), [metric register](metric-register.json), [`check-provenance.mjs`](../scripts/check-provenance.mjs) | **Met** — 101 metrics, each with class, unit, source, inputs and gate; class M restricted to bench channels behind `hardware.*` gates; register, generated tables and declared counts machine-checked. Enforcement in the build verified in phases 09–10 (AC-20, AC-28) |
 | 00.6 | A signed acceptance checklist exists before implementation | This document | **Met** |
 | 00.7 | A new contributor can understand why each major choice was made | [Decision log](decision-log.md) | **Met** |
 | 00.8 | Registers and checklist digest reconciled for v2.3 tracking and low-voltage HIL | [Decision log](decision-log.md), [requirements](requirements.md), this checklist | **Met** |
@@ -37,19 +37,19 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 
 | ID | Criterion | Threshold | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| AC-01 | Energy-balance closure | \|residual\| ≤ 1 × 10⁻⁶ kWh per step; daily \|Σ\| ≤ 1 × 10⁻⁴ kWh | Vitest report | Pending (phase 02) |
-| AC-02 | Deterministic replay | 3 runs × 3 scenarios identical within 1 × 10⁻⁹ relative, including event sequence | Test log + manifests | Pending (phase 02) |
+| AC-01 | Energy-balance closure | \|residual\| ≤ 1 × 10⁻⁶ kWh per step; daily \|Σ\| ≤ 1 × 10⁻⁴ kWh | [`check-balance.mjs`](../scripts/check-balance.mjs), [`balance.test.ts`](../packages/engine/src/balance/balance.test.ts) | **Met** — 1,416 reference steps plus daily grids; max per-step residual 2.27 × 10⁻¹³ Wh; daily tolerance enforced |
+| AC-02 | Deterministic replay | 3 runs × 3 scenarios identical within 1 × 10⁻⁹ relative, including event sequence | [`replay.test.ts`](../packages/engine/src/simulation/replay.test.ts) | **Met** — three playback speeds × four committed scenarios; outputs, ordered events and manifests match |
 | AC-03 | Physical invariants | 0 violations across 50 seeds × 10,000 steps (SOC bounds, power limits, non-negative energy, legal transitions) | Property-test report | Pending (phase 04) |
-| AC-04 | Observability contract | Static inspection + test proving controllers cannot read hidden world state | Interface test | Pending (phase 02) |
-| AC-21 | Scenario validity | Every committed scenario passes schema validation and invariant checks in CI; a deliberately corrupted scenario is rejected with a field-level message | CI log + negative test | Pending (phase 01.4) |
-| AC-22 | Weather degradation | Provider unreachable, cache empty and cache corrupt each yield a cached (`X`) or synthetic (`S`) series, emit a visible fallback event, and still close the step balance of AC-01 | Adapter test | Pending (phase 03) |
+| AC-04 | Observability contract | Static inspection + test proving controllers cannot read hidden world state | [`interfaces.test.ts`](../packages/engine/src/simulation/interfaces.test.ts) | **Met** — compile-time exclusions and runtime allowlist verify only the six observation fields cross the scheduler boundary |
+| AC-21 | Scenario validity | Every committed scenario passes schema validation and invariant checks in CI; a deliberately corrupted scenario is rejected with a field-level message | [`validate-scenarios.mjs`](../scripts/validate-scenarios.mjs), [`check-config.mjs`](../scripts/check-config.mjs), [CI run 20](https://github.com/Shawarma-Frikz/Dar-Chams/actions/runs/46620767792) | **Met** — all four committed scenarios validate; injected invalid scenarios are rejected with field paths and actionable messages; CI passed |
+| AC-22 | Weather degradation | Provider unreachable, cache empty and cache corrupt each yield a cached (`X`) or synthetic (`S`) series, emit a visible fallback event, and still close the step balance of AC-01 | [`weather-validation.md`](weather-validation.md), [`weather.test.ts`](../packages/engine/src/weather.test.ts) | **Met** — unreachable provider with valid, empty and corrupt cache paths emit fallback events, return X/S frames and close the tested energy balance |
 | AC-23 | Appliance state legality | 0 invalid transitions across ≥ 10,000 randomized transitions; every accepted transition emits an event carrying timestamp, entity ID, from-state and to-state; component energy sums exactly to the household total | Property-test report | Pending (phase 05) |
 
 ### B.2 Model credibility
 
 | ID | Criterion | Threshold | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| AC-05 | Solar position accuracy | Sunrise/sunset/solar noon within ±2 min; noon elevation/azimuth within ±0.5° | Fixture comparison | Pending (phase 03) |
+| AC-05 | Solar position accuracy | Sunrise/sunset/solar noon within ±2 min; noon elevation/azimuth within ±0.5° | [`solar-validation.md`](solar-validation.md), [`solar.test.ts`](../packages/engine/src/solar/solar.test.ts) | **Met** — three published city/date fixtures meet all time and position tolerances; DST and polar cases also pass |
 | AC-06 | PV yield consistency with PVGIS | Mean absolute daily-energy bias ≤ 15% over ≥ 12 days spanning seasons; larger deviations explained | [`pvgis-ac-06-validation.md`](pvgis-ac-06-validation.md) (`4.9919%` mean bias) | **Met** (fixed-tilt 2023 benchmark; DEC-054) |
 | AC-07 | Forecast skill vs baselines | MAE and RMSE per horizon (1–24 h) with skill score; a learned model is retained only if median improvement > 0 with no horizon regressing by more than 5% | Forecast report | Pending (phase 07) |
 | AC-08 | Anomaly detection (if built) | Per fault type: precision ≥ 0.7, recall ≥ 0.8, median detection latency ≤ 2 h simulated — *provisional* | Fault-injection report | Pending (phase 07) |
@@ -119,10 +119,10 @@ These gates from the roadmap are binding. A gate that fails stops the dependent 
 
 | Role | Name | Date | Signature |
 | --- | --- | --- | --- |
-| Author | Shawarma-Frikz | 2026-12-01 | digital sign-off, bound to the content digest in the header |
+| Author | Shawarma-Frikz | 2026-12-02 | renewed digital sign-off, bound to the content digest in the header |
 | Supervisor (if required by the module) |  |  |  |
 
-By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-01 to record AC-06 fixed-tilt evidence and reconcile task 00.8 for v2.3 tracking and low-voltage HIL (DEC-054, DEC-055).
+By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-02 to record evidence-backed Met status for AC-01, AC-02, AC-04, AC-05, AC-21 and AC-22, alongside the prior AC-06 fixed-tilt evidence and v2.3 tracking/low-voltage HIL reconciliation (DEC-054, DEC-055).
 
 ---
 

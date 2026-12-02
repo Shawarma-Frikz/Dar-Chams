@@ -3,11 +3,11 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01–04.1: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation and battery parameter specification |
+| Phase | 01–04.5: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation, battery parameter spec, SOC/kWh step model with mutual exclusion, grid exchange/outage/tariff model and AC-03 storage validation |
 | Boundary | No React, Next.js, Three.js, DOM or browser API may be imported (DEC-002) |
 | Checked by | `npm run test`, `node scripts/check-config.mjs`, `node scripts/check-time.mjs`, `node scripts/check-units.mjs`, `node scripts/check-balance.mjs` |
 | API | [`docs/api.md`](../../docs/api.md) §1 |
-| Decisions | DEC-002, DEC-003, DEC-004, DEC-005, DEC-006, DEC-012, DEC-021, DEC-033, DEC-037, DEC-038, DEC-039, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052, DEC-054 |
+| Decisions | DEC-002, DEC-003, DEC-004, DEC-005, DEC-006, DEC-007, DEC-008, DEC-012, DEC-021, DEC-033, DEC-037, DEC-038, DEC-039, DEC-042, DEC-043, DEC-044, DEC-045, DEC-046, DEC-047, DEC-048, DEC-049, DEC-050, DEC-051, DEC-052, DEC-054 |
 
 ## Purpose
 
@@ -74,6 +74,8 @@ is introduced; the runner and validation contract are documented in
 Task 03.7 (v2.3) adds `resolveTrackerOrientation` for `fixed`, `single_axis_roof` and `dual_axis_ground` arrays with tilt/azimuth limits, deadband hold, night/high-wind stow and actuator energy, and `calculatePvSystemStep` wires dynamic orientation into POA transposition and emits expected clear-sky baselines alongside attributed loss terms. Validation across clear, cloudy, hot and dusty/shaded days is recorded in [`docs/tracking-validation.md`](../../docs/tracking-validation.md).
 
 Task 04.1 adds `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS`, validating nominal/usable capacity, SOC window, initial SOC, charge/discharge power limits, round-trip efficiency and the optional degradation proxy (explicitly marked as an approximation and never remaining-useful-life).
+
+Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBatteryStep`, `createBatteryModel`, `resolveExclusiveBatteryPowers`), grid exchange/outage/tariff settlement (`calculateGridExchange`, `createGridModel`, `resolveGridStatus`, `transitionGridOutageEvent`, `evaluateTariffCosts`) and integrated storage/microgrid step closure (`settleMicrogridStep`). Simultaneous charge/discharge and simultaneous import/export are prohibited, outage windows emit deterministic `grid-outage` / `grid-return` transitions with zero exchange, unverified tariffs keep economic metrics disabled (`null`), and every step closes the 10-term ledger including rated AC clipping, curtailed surplus, standby and battery losses across 50 seeds × 10,000 randomized steps (`AC-03`).
 
 ## Inputs
 
@@ -144,7 +146,7 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 117 engine tests and the application's ten, 127 in total:
+`npm run test` runs 129 engine tests and the application's ten, 139 in total:
 
 - [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 18 tests — the shipped scenarios
   validate and describe their geometry; optional shading profiles, tracking combinations, battery
@@ -189,6 +191,16 @@ node scripts/validate-scenarios.mjs
 - [`src/battery/spec.test.ts`](src/battery/spec.test.ts), 4 tests — resolves active battery specs for
   all shipped scenarios, supports explicit `usable_capacity_kwh`, labels optional degradation as an
   approximation rather than remaining-useful-life, and rejects invalid parameter combinations.
+- [`src/battery/model.test.ts`](src/battery/model.test.ts), 4 tests — hand-calculated SOC %, stored kWh
+  and usable kWh within 1e-6 kWh, power and SOC window clamping, mutual exclusion prohibiting
+  simultaneous charge/discharge (`FR-BAT-03`), and fast-check dispatch properties.
+- [`src/grid/model.test.ts`](src/grid/model.test.ts), 4 tests — import/export limit clamping,
+  off-grid isolation, scheduled outage zero exchange with deterministic `grid-outage`/`grid-return`
+  events, inverted outage invariant rejection and `FR-GRD-03` unverified tariff gating.
+- [`src/storage/storage.test.ts`](src/storage/storage.test.ts), 4 tests — empty/full battery edge
+  cases, night blackouts, islanded PV curtailment, 7-day multi-day cycling conservation and daily
+  ledger closure, arbitrary configuration property checks, and the 50 seeds × 10,000 steps `AC-03`
+  / `FR-BAT-04` stress verification.
 - [`src/simulation/interfaces.test.ts`](src/simulation/interfaces.test.ts), 3 tests — the public
   engine entry runs in plain Node with no browser globals, typed ports exist for all eight component
   groups, and AC-04 compile-time/runtime guards prevent controllers from reading hidden world state.
@@ -259,5 +271,13 @@ also remains outstanding; these component calculations are modeled, not measured
 | `src/units/energy.test.ts` | Six unit and property tests over power and energy |
 | `src/units/quantity.test.ts` | Five tests over temperature and state of charge |
 | `src/balance/balance.ts` | The ten-term step ledger, its tolerance and the conversion-loss helper |
-| `src/balance/balance.test.ts` | Twelve ledger and property tests |
+| `src/balance/balance.test.ts` | Thirteen ledger and property tests |
+| `src/battery/spec.ts` | Validated active battery parameter specification (04.1) |
+| `src/battery/spec.test.ts` | Four battery specification and invariant tests |
+| `src/battery/model.ts` | Energy-bucket battery step model, SOC/kWh/usable kWh update and charge/discharge mutual exclusion (04.2, 04.3) |
+| `src/battery/model.test.ts` | Four battery step, clamping and mutual-exclusion invariant tests |
+| `src/grid/model.ts` | Grid import/export clamping, outage status/events and `FR-GRD-03` tariff evaluator (04.4) |
+| `src/grid/model.test.ts` | Four grid exchange, outage transition and tariff-gating tests |
+| `src/storage/microgrid.ts` | Integrated PV/inverter + battery + grid step settlement with 10-term ledger closure |
+| `src/storage/storage.test.ts` | Four storage validation tests including 7-day cycling and 50 seeds × 10,000 steps `AC-03` |
 | `package.json` | `@dar-chams/engine`, TypeScript-source exports for the workspace |

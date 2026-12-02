@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.14.0 |
-| Date | 2026-11-18 |
-| Phase | 01–03.6; v1.14.0 adds PV output and inverter clipping models (DEC-051) |
+| Version | 1.15.0 |
+| Date | 2026-12-02 |
+| Phase | 01–04.5; v1.15.0 adds battery parameter spec, battery step & mutual-exclusion model, grid exchange/outage/tariff evaluator and microgrid storage step closure (DEC-007, DEC-008, DEC-039, DEC-051) |
 | Checked by | `node scripts/check-docs.mjs` |
 | Related | [Documentation system](documentation.md) §4 · [Data dictionary](data-dictionary.md) · DEC-002, DEC-033, DEC-037–DEC-051 |
 
@@ -163,6 +163,31 @@ with the engine and not only with the application.
 | `BatteryChemistry` | type | `'lfp'`, `'nmc'` or `'lead_acid'` |
 | `BatteryDegradationSpec` | type | Optional annual capacity-fade proxy metadata explicitly marked `approximation: true` and `isRemainingUsefulLife: false` |
 | `BatterySpec` | type | Immutable active battery specification with canonical W/Wh/SOC and display kW/kWh quantities |
+| `calculateBatteryStep` | function | Advances battery SOC, stored/usable kWh/Wh and loss using one-way efficiencies, power/SOC clamping and charge/discharge mutual exclusion |
+| `createBatteryModel` | function | Builds the phase-02.4 `BatteryModel` from the deterministic phase-04 energy-bucket step model |
+| `resolveExclusiveBatteryPowers` | function | Resolves a signed net bus surplus or deficit into mutually exclusive charge or discharge requests |
+| `BatteryDispatchMode` | type | `'charging'`, `'discharging'` or `'idle'` |
+| `BatteryStepOutput` | type | Extended `BatteryOutput` exposing `%`, stored/usable kWh/Wh, terminal energy/power and active clamping flags |
+| `ExclusiveBatteryDispatch` | type | Mutually exclusive charge and discharge power pair with active dispatch direction |
+| `calculateGridExchange` | function | Clamps grid import/export requests to configured limits and zeros exchange during `off_grid` or active outage windows |
+| `createGridModel` | function | Builds the phase-02.4 `GridModel` backed by deterministic limit and outage enforcement |
+| `evaluateTariffCosts` | function | Evaluates tiered grid import/export costs when verified, and returns disabled `null` metrics whenever `tariff.verified` is `false` (FR-GRD-03) |
+| `parseOutageWindows` | function | Parses and validates scenario outage windows into indexed epoch-millisecond intervals |
+| `resolveGridStatus` | function | Determines `'connected'` vs `'islanded'` status and active outage ID for a simulation step |
+| `transitionGridOutageEvent` | function | Emits deterministic `grid-outage` or `grid-return` event inputs across connectivity transitions |
+| `GridConnectionState` | type | `'connected'` or `'islanded'` |
+| `GridExchangeInput` | type | `GridInput` with optional `OperatingMode` override |
+| `GridExchangeOutput` | type | Extended `GridOutput` reporting clamped powers, effective limits, unserved/curtailed energy and outage status |
+| `GridOutageStatus` | type | Active grid connectivity state, availability flag, outage flag, outage ID and reason |
+| `ParsedOutageWindow` | type | Indexed outage interval with validated start and end `Instant` bounds |
+| `TariffDisabledResult` | type | Disabled economic result with `null` cost fields and `FR-GRD-03` explanation |
+| `TariffEnabledResult` | type | Verified progressive tariff billing output (import cost, export compensation, fixed charge and net cost) |
+| `TariffEvaluationInput` | type | Tariff contract, import/export energies, prior cumulative monthly kWh and optional fixed charge flag |
+| `TariffEvaluationResult` | type | Discriminated union of `TariffDisabledResult` and `TariffEnabledResult` |
+| `settleMicrogridStep` | function | Integrates inverter DC/AC conversion, mutually exclusive battery dispatch, bounded grid exchange, outages and 10-term ledger closure |
+| `MicrogridInverterSummary` | type | Available PV DC, delivered AC, conversion loss, rated clipping, curtailed PV energy and served/unserved standby loss |
+| `MicrogridStepInput` | type | Step, operating mode, inverter, battery, grid, SOC, PV DC power, load power and optional tariff/transition state |
+| `MicrogridStepOutput` | type | Combined battery, grid, inverter, served/unserved load, verified 10-term `StepTerms`, `StepBalance`, optional grid event and tariff result |
 | `BALANCE_TERMS` | const | The ten term names in supply-then-demand order, including separate inverter `conversionLoss` and `clippingLoss` |
 | `BALANCE_TOLERANCE_WH` | const | `1e-6`; the absolute, inclusive bound on the per-step residual in watt-hours |
 | `DAILY_BALANCE_TOLERANCE_WH` | const | `0.1`; the `1e-4 kWh` (`0.1 Wh`) daily cumulative residual bound for AC-01 |

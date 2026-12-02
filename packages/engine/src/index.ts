@@ -129,6 +129,43 @@ export type { Celsius } from './units/temperature.ts';
 
 export { BATTERY_CHEMISTRY_LABELS, resolveBatterySpec } from './battery/spec.ts';
 export type { BatteryChemistry, BatteryDegradationSpec, BatterySpec } from './battery/spec.ts';
+export {
+  calculateBatteryStep,
+  createBatteryModel,
+  resolveExclusiveBatteryPowers,
+} from './battery/model.ts';
+export type {
+  BatteryDispatchMode,
+  BatteryStepOutput,
+  ExclusiveBatteryDispatch,
+} from './battery/model.ts';
+
+export {
+  calculateGridExchange,
+  createGridModel,
+  evaluateTariffCosts,
+  parseOutageWindows,
+  resolveGridStatus,
+  transitionGridOutageEvent,
+} from './grid/model.ts';
+export type {
+  GridConnectionState,
+  GridExchangeInput,
+  GridExchangeOutput,
+  GridOutageStatus,
+  ParsedOutageWindow,
+  TariffDisabledResult,
+  TariffEnabledResult,
+  TariffEvaluationInput,
+  TariffEvaluationResult,
+} from './grid/model.ts';
+
+export { settleMicrogridStep } from './storage/microgrid.ts';
+export type {
+  MicrogridInverterSummary,
+  MicrogridStepInput,
+  MicrogridStepOutput,
+} from './storage/microgrid.ts';
 
 export {
   BALANCE_TERMS,

@@ -426,6 +426,79 @@ function checkTracker(scenario: Scenario, issues: ConfigIssue[]): void {
   }
 }
 
+function checkGridConfiguration(scenario: Scenario, issues: ConfigIssue[]): void {
+  const { mode, grid } = scenario;
+  if (mode === 'off_grid') {
+    if (grid.import_limit_kw !== 0) {
+      issues.push({
+        layer: 'scenario',
+        path: 'grid.import_limit_kw',
+        code: 'relation.offgrid-limit',
+        message: 'must be 0 kW when mode is off_grid',
+        received: describeValue(grid.import_limit_kw),
+        expected: '0',
+        hint: 'an off-grid scenario exchanges no power with a utility grid; set import_limit_kw to 0 or switch mode to grid_connected',
+      });
+    }
+    if (grid.export_limit_kw !== 0) {
+      issues.push({
+        layer: 'scenario',
+        path: 'grid.export_limit_kw',
+        code: 'relation.offgrid-limit',
+        message: 'must be 0 kW when mode is off_grid',
+        received: describeValue(grid.export_limit_kw),
+        expected: '0',
+        hint: 'an off-grid scenario exports no power to a utility grid; set export_limit_kw to 0 or switch mode to grid_connected',
+      });
+    }
+  }
+
+  grid.outages.forEach((outage, index) => {
+    const basePath = `grid.outages[${index}]`;
+    let start: Instant;
+    let end: Instant;
+    try {
+      start = parseInstant(outage.start);
+    } catch (error) {
+      issues.push({
+        layer: 'scenario',
+        path: `${basePath}.start`,
+        code: 'relation.grid-outage-instant',
+        message: 'is not a valid ISO 8601 instant with explicit timezone offset',
+        received: describeValue(outage.start),
+        expected: 'an ISO 8601 instant with Z or ±hh:mm offset',
+        hint: error instanceof Error ? error.message : 'append Z or a numeric offset',
+      });
+      return;
+    }
+    try {
+      end = parseInstant(outage.end);
+    } catch (error) {
+      issues.push({
+        layer: 'scenario',
+        path: `${basePath}.end`,
+        code: 'relation.grid-outage-instant',
+        message: 'is not a valid ISO 8601 instant with explicit timezone offset',
+        received: describeValue(outage.end),
+        expected: 'an ISO 8601 instant with Z or ±hh:mm offset',
+        hint: error instanceof Error ? error.message : 'append Z or a numeric offset',
+      });
+      return;
+    }
+    if (start >= end) {
+      issues.push({
+        layer: 'scenario',
+        path: `${basePath}.end`,
+        code: 'relation.grid-outage-window',
+        message: 'is not after grid.outages start, so the outage window is empty or inverted',
+        received: `${outage.start} – ${outage.end}`,
+        expected: `an instant strictly after ${outage.start}`,
+        hint: 'set outage end later than outage start so the islanded interval has positive duration',
+      });
+    }
+  });
+}
+
 /** Returns every relational problem; an empty array means the document is coherent. */
 export function checkScenarioInvariants(scenario: Scenario): ConfigIssue[] {
   const issues: ConfigIssue[] = [];
@@ -442,6 +515,7 @@ export function checkScenarioInvariants(scenario: Scenario): ConfigIssue[] {
   }
   checkSiteTime(scenario, issues);
   checkBatteryConfiguration(scenario, issues);
+  checkGridConfiguration(scenario, issues);
   checkShadingProfile(scenario, issues);
   checkTracker(scenario, issues);
   checkHousehold(scenario, issues);

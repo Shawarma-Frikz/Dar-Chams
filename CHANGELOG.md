@@ -10,7 +10,7 @@ names the phase and the patch number is reserved for a fix between phases.
 
 ## [Unreleased]
 
-Phase 00.8 register reconciliation, AC-06 fixed-tilt sign-off, signed checklist v1.4.0 (`AC-01`, `AC-02`, `AC-04`, `AC-05`, `AC-21`, `AC-22` Met), Phase 03 v2.3 active tracking + expected-vs-actual loss breakdown, and Phase 04 (Tasks 04.1–04.5) battery, inverter, grid & storage validation complete (pending owner sign-off for `AC-03`; Phase `04A` not yet started).
+Phase 00.8 register reconciliation, AC-06 fixed-tilt sign-off, signed checklist v1.5.0 (`AC-01`, `AC-02`, `AC-03`, `AC-04`, `AC-05`, `AC-21`, `AC-22` Met), Phase 03 v2.3 active tracking + expected-vs-actual loss breakdown, and Phase 04 (Tasks 04.1–04.5) battery, inverter, grid & storage validation complete; Phase `04A` not yet started.
 
 ### Added
 

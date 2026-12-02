@@ -2,11 +2,11 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.4.0 (signed) |
+| Version | 1.5.0 (signed) |
 | Date | 2026-12-02 |
-| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.4.0 records evidence for AC-01, AC-02, AC-04, AC-05, AC-21 and AC-22 (DEC-054, DEC-055) |
+| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.5.0 records evidence for AC-01, AC-02, AC-03, AC-04, AC-05, AC-21 and AC-22 (DEC-054, DEC-055) |
 | Owner | Author (sole developer) |
-| Content digest (sha256) | 5d286634a6035a7018bb49f9eb4c60d1790f8012f99fcd1ce9b53d3ba177b049 |
+| Content digest (sha256) | d4223d06090a2ca5d280a299ccee3897226705399bfcadc3956ede6e1c7a31a4 |
 
 A phase is complete when its acceptance evidence exists, not when its screen exists. This checklist is the agreed definition of success; evidence is recorded next to each row as phases finish. `scripts/check-acceptance.mjs` verifies its structure, the six task-00.6 headline targets, every cross-document AC reference and the content digest below; an edit after signing invalidates the digest until the sign-off is renewed.
 
@@ -39,7 +39,7 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 | --- | --- | --- | --- | --- |
 | AC-01 | Energy-balance closure | \|residual\| ≤ 1 × 10⁻⁶ kWh per step; daily \|Σ\| ≤ 1 × 10⁻⁴ kWh | [`check-balance.mjs`](../scripts/check-balance.mjs), [`balance.test.ts`](../packages/engine/src/balance/balance.test.ts) | **Met** — 1,416 reference steps plus daily grids; max per-step residual 2.27 × 10⁻¹³ Wh; daily tolerance enforced |
 | AC-02 | Deterministic replay | 3 runs × 3 scenarios identical within 1 × 10⁻⁹ relative, including event sequence | [`replay.test.ts`](../packages/engine/src/simulation/replay.test.ts) | **Met** — three playback speeds × four committed scenarios; outputs, ordered events and manifests match |
-| AC-03 | Physical invariants | 0 violations across 50 seeds × 10,000 steps (SOC bounds, power limits, non-negative energy, legal transitions) | Property-test report | Pending (phase 04) |
+| AC-03 | Physical invariants | 0 violations across 50 seeds × 10,000 steps (SOC bounds, power limits, non-negative energy, legal transitions) | [`storage.test.ts`](../packages/engine/src/storage/storage.test.ts), [`battery/model.test.ts`](../packages/engine/src/battery/model.test.ts), [`grid/model.test.ts`](../packages/engine/src/grid/model.test.ts) | **Met** — 0 invariant violations across 50 seeds × 10,000 steps; SOC/capacity and power bounds, non-negative ledger terms, exclusive battery/grid flows, legal outage transitions, and energy-state reconciliation are checked; 200 arbitrary configurations also pass |
 | AC-04 | Observability contract | Static inspection + test proving controllers cannot read hidden world state | [`interfaces.test.ts`](../packages/engine/src/simulation/interfaces.test.ts) | **Met** — compile-time exclusions and runtime allowlist verify only the six observation fields cross the scheduler boundary |
 | AC-21 | Scenario validity | Every committed scenario passes schema validation and invariant checks in CI; a deliberately corrupted scenario is rejected with a field-level message | [`validate-scenarios.mjs`](../scripts/validate-scenarios.mjs), [`check-config.mjs`](../scripts/check-config.mjs), [CI run 20](https://github.com/Shawarma-Frikz/Dar-Chams/actions/runs/46620767792) | **Met** — all four committed scenarios validate; injected invalid scenarios are rejected with field paths and actionable messages; CI passed |
 | AC-22 | Weather degradation | Provider unreachable, cache empty and cache corrupt each yield a cached (`X`) or synthetic (`S`) series, emit a visible fallback event, and still close the step balance of AC-01 | [`weather-validation.md`](weather-validation.md), [`weather.test.ts`](../packages/engine/src/weather.test.ts) | **Met** — unreachable provider with valid, empty and corrupt cache paths emit fallback events, return X/S frames and close the tested energy balance |
@@ -122,7 +122,7 @@ These gates from the roadmap are binding. A gate that fails stops the dependent 
 | Author | Shawarma-Frikz | 2026-12-02 | renewed digital sign-off, bound to the content digest in the header |
 | Supervisor (if required by the module) |  |  |  |
 
-By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-02 to record evidence-backed Met status for AC-01, AC-02, AC-04, AC-05, AC-21 and AC-22, alongside the prior AC-06 fixed-tilt evidence and v2.3 tracking/low-voltage HIL reconciliation (DEC-054, DEC-055).
+By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-02 as v1.5.0 to record evidence-backed Met status for AC-01, AC-02, AC-03, AC-04, AC-05, AC-21 and AC-22, alongside the prior AC-06 fixed-tilt evidence and v2.3 tracking/low-voltage HIL reconciliation (DEC-054, DEC-055).
 
 ---
 

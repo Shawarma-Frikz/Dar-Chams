@@ -234,9 +234,8 @@ committed scenario. None of the commands needs a build: Node strips the TypeScri
 **Not covered yet.** Phase 04A (rough live dashboard wiring, 3D cutaway scene and Wokwi HIL loop),
 Phase 05 (household appliance state machines and load traces), Phase 06 (rule baseline, forecast-aware
 scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring, IndexedDB cache persistence
-and ONNX forecasting) remain future integration work and have not yet started. Note that `AC-03`
-verification is implemented and passing in `storage.test.ts` pending owner sign-off renewal in
-`docs/acceptance-checklist.md`.
+and ONNX forecasting) remain future integration work and have not yet started. `AC-03` is Met in
+signed checklist v1.5.0, with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
 
 ## Layout
 

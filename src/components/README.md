@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01 (task 01.6) |
-| Runtime | React 19 server components, except the navigation |
+| Phase | 01 (task 01.6), 04.1 (`BatterySpecPanel`), 04A (`VerticalSliceOverview`, `LossBreakdownChart`, `RoughHouseTwin`) |
+| Runtime | React 19 server and `'use client'` vertical-slice / Three.js components |
 | Checked by | `npm run typecheck`, `npm run lint`, `npm run build` |
 | Decisions | DEC-025, DEC-032 |
 
@@ -66,4 +66,7 @@ notes.
 | `planned-items.tsx` | Numbered list of planned contents |
 | `planned-screen.tsx` | Page intro plus the planned-contents section, shared by planned routes |
 | `battery-spec-panel.tsx` | Presentational grid rendering the active configured battery specification with `MET-nn` provenance badges |
+| `loss-breakdown-chart.tsx` | Recharts expected clear-sky AC vs actual PV AC and 03.5 attributed loss breakdown chart (04A.1) |
+| `rough-house-twin.tsx` | React Three Fiber + Drei cutaway house shell with tracker-bound roof panels and SunCalc lighting (04A.2) |
+| `vertical-slice-overview.tsx` | Rough Phase 04A interactive client dashboard connecting engine, 3D twin and Wokwi / offline JSONL replay |
 | `ref-list.tsx` | Non-breaking identifier list |

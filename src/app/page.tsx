@@ -1,11 +1,34 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import type { Scenario } from '@dar-chams/engine';
 import { PageIntro } from '@/components/page-intro';
+import { VerticalSliceOverview } from '@/components/vertical-slice-overview';
+import { scenarioValidator } from '@/lib/config/validator';
 import { PRIMARY_ROUTES } from '@/lib/routes';
+
+import typicalScenarioDoc from '../../scenarios/tunis-typical-v1.json' with { type: 'json' };
+import trackingScenarioDoc from '../../scenarios/tunis-tracking-v1.json' with { type: 'json' };
+import dustScenarioDoc from '../../scenarios/tunis-dust-v1.json' with { type: 'json' };
 
 export const metadata: Metadata = {
   title: 'Overview',
 };
+
+function requireValidScenario(doc: unknown): Scenario {
+  const checked = scenarioValidator.check(doc);
+  if (!checked.ok) {
+    throw new Error('Vertical slice scenario failed validation');
+  }
+  return checked.scenario;
+}
+
+const SLICE_SCENARIOS: readonly Scenario[] = [
+  requireValidScenario(trackingScenarioDoc),
+  requireValidScenario(typicalScenarioDoc),
+  requireValidScenario(dustScenarioDoc),
+];
 
 const STATUS = [
   {
@@ -21,15 +44,15 @@ const STATUS = [
     refs: 'FR-SIM-10 · DEC-033',
   },
   {
-    label: 'Time, units and balance',
+    label: 'Physics, storage & 04A slice',
     detail:
-      'A run steps at 5, 15, 30 or 60 minutes. Stamps are stored as instants and shown in the site zone, so a 23- or 25-hour daylight-saving day yields 92 or 100 quarter-hour steps rather than a wrong 24 hours. Power is kept in watts, energy in watt-hours, temperature in °C and state of charge as a 0–1 fraction; kW, kWh and percent exist only at named display boundaries, and a mixed-unit calculation does not compile. Every step then closes a nine-term watt-hour ledger — three supply terms, six demand terms and three separately owned losses — with a signed residual bounded at ±1e-6 Wh.',
-    refs: 'FR-SIM-02 · FR-SIM-03 · DEC-037 · DEC-038 · DEC-039',
+      'Timezones keep real DST lengths, units are branded (W, Wh, °C, 0–1 SOC), and every step settles a ten-term watt-hour ledger within ±1e-6 Wh across PV tracking, loss breakdown, battery SOC/kWh with mutual exclusion, and grid outages.',
+    refs: 'FR-SIM-02 · FR-PV-09 · FR-BAT-02 · DEC-039 · DEC-054',
   },
   {
     label: 'Quality gates',
     detail:
-      'npm run verify runs twelve checks — the runtime pin, the document registers, the configuration, site-time, unit and energy-balance proofs and the CI contract — then type-check, lint, format, 65 unit and property tests, and the production build. CI runs the same six gates on Linux and Windows.',
+      'npm run verify runs twelve register checks — runtime pin, registers, configuration, time, units, balance, docs, scenarios and CI — then type-check, lint, format, unit/property/AC-03 storage tests, and static production build.',
     refs: 'NFR-06 · DEC-034',
   },
 ];
@@ -52,13 +75,20 @@ const NOT = [
 ];
 
 export default function OverviewPage() {
+  const offlineReplayJsonl = fs.readFileSync(
+    path.join(process.cwd(), 'fixtures/wokwi-04a-60s.jsonl'),
+    'utf8',
+  );
+
   return (
     <>
       <PageIntro
         eyebrow="Residential solar microgrid · digital twin"
         title="A simulated house in balance."
-        lede="Dar Chams (دار شمس), the house of the sun, models a photovoltaic array, battery, grid connection and household inside a deterministic engine. It compares a transparent rule-based controller with a forecast-aware scheduler on identical inputs. Everything here is simulated: no physical installation is monitored or controlled."
+        lede="Dar Chams (دار شمس), the house of the sun, models a photovoltaic array, battery, grid connection and household inside a deterministic engine. Scrub the rough Phase 04A vertical slice below to inspect PV tracking, 03.5 loss breakdown, battery kWh/SOC, 3D cutaway roof tilt, and Wokwi low-voltage HIL / offline replay."
       />
+
+      <VerticalSliceOverview scenarios={SLICE_SCENARIOS} offlineReplayJsonl={offlineReplayJsonl} />
 
       <section className="mt-12 grid gap-8 border-b border-rule pb-12 md:grid-cols-[1fr_2fr]">
         <h2 className="font-display text-2xl text-ink">State of the build</h2>
@@ -81,7 +111,7 @@ export default function OverviewPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-2xl text-ink">Screens</h2>
           <p className="font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
-            Structure only · no values yet
+            Phase 04A live vertical slice on Overview · Full screens in Phases 08–09
           </p>
         </div>
         <ul className="mt-6 grid gap-px border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
@@ -138,18 +168,19 @@ export default function OverviewPage() {
       </section>
 
       <section className="mt-12 grid gap-8 md:grid-cols-[1fr_2fr]">
-        <h2 className="font-display text-2xl text-ink">Provenance, before the values exist</h2>
+        <h2 className="font-display text-2xl text-ink">
+          Provenance &amp; low-voltage HIL contract
+        </h2>
         <div className="max-w-2xl space-y-4 leading-relaxed text-ink2">
           <p>
-            Every number Dar Chams shows will carry one of seven provenance classes — measured,
-            external, simulated, forecast, inferred, derived or configured — and a unit. A simulated
-            value is never presented as measured, and an unregistered value fails the interface
-            contract (NFR-07, DEC-024).
+            Every number Dar Chams shows carries an explicit provenance class (C configured, S
+            simulated, D derived) and a registered MET-nn identifier from the metric register. Wokwi
+            and offline replay DHT22/ADC1 LDR values are strictly bench/light proxies (never W/m²
+            irradiance or plant measurements).
           </p>
           <p>
-            None of those classes is in use here yet. The engine has a time base, canonical units
-            and an energy-balance ledger, and no physics, and this shell deliberately displays no
-            metric: a number without a class and a source would be decoration.
+            Low-voltage HIL downlinks (servo angle, stow, Tier 1–3 indicator proxies) stay strictly
+            at &lt;= 5V (CON-15) and boot stowed/off until explicitly enabled.
           </p>
         </div>
       </section>

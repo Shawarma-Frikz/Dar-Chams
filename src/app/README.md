@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01 (task 01.6); real screens from phase 08 |
+| Phase | 01 (task 01.6), 04.1 (`/scenarios` battery panel), 04A (`/` Overview vertical slice); full screens in phases 08–09 |
 | Framework | Next.js 16 App Router, React 19, static export (DEC-032) |
 | Checked by | `npm run typecheck`, `npm run lint`, `npm run build` |
 | Decisions | DEC-025, DEC-032 |
@@ -34,7 +34,7 @@ arrives from the modules built in later phases.
 
 | Output | Where it comes from |
 | --- | --- |
-| `/` overview | `page.tsx` — build state, route index, non-goals, provenance note |
+| `/` overview | `page.tsx` — build state, Phase 04A rough vertical slice (24h engine, Recharts loss chart, 3D cutaway house, Wokwi WSS / offline 60s JSONL replay), route index, non-goals, provenance note |
 | `/twin`, `/energy`, `/forecasts`, `/analytics` | One `page.tsx` each, rendering `PlannedScreen` |
 | `/scenarios` | `scenarios/page.tsx` — `PageIntro`, active configured battery specification (`BatterySpecPanel`) backed by registered `MET-nn` entries, and `PlannedItems` |
 | 404 page | `not-found.tsx` |

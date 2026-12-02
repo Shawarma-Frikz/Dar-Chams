@@ -221,6 +221,21 @@ export { createSimulationClock } from './simulation/clock.ts';
 export type { SimulationClockOptions } from './simulation/clock.ts';
 export { createEventJournal } from './simulation/events.ts';
 export type { EventJournal, SimulationEvent, SimulationEventInput } from './simulation/events.ts';
+export {
+  buildWokwiDownlinkCommand,
+  parseWokwiReplayJsonl,
+  parseWokwiTelemetryPayload,
+  runVerticalSlice24h,
+} from './simulation/vertical-slice.ts';
+export type {
+  VerticalSliceOptions,
+  VerticalSliceRun,
+  VerticalSliceStepLosses,
+  VerticalSliceStepSnapshot,
+  VerticalSliceTierStatus,
+  WokwiDownlinkCommand,
+  WokwiTelemetryFrame,
+} from './simulation/vertical-slice.ts';
 
 export type {
   Appliance,

@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01–04.5: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation, battery parameter spec, SOC/kWh step model with mutual exclusion, grid exchange/outage/tariff model and AC-03 storage validation |
+| Phase | 01–04A.4: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation, battery spec/step model with mutual exclusion, grid exchange/outage/tariff model, AC-03 storage validation and Phase 04A 24h vertical-slice + HIL replay coordinator |
 | Boundary | No React, Next.js, Three.js, DOM or browser API may be imported (DEC-002) |
 | Checked by | `npm run test`, `node scripts/check-config.mjs`, `node scripts/check-time.mjs`, `node scripts/check-units.mjs`, `node scripts/check-balance.mjs` |
 | API | [`docs/api.md`](../../docs/api.md) §1 |
@@ -75,7 +75,9 @@ Task 03.7 (v2.3) adds `resolveTrackerOrientation` for `fixed`, `single_axis_roof
 
 Task 04.1 adds `resolveBatterySpec` and `BATTERY_CHEMISTRY_LABELS`, validating nominal/usable capacity, SOC window, `effectiveMaxSoc` upper bound when explicit `usable_capacity_kwh` is configured, initial/reserve SOC consistency, charge/discharge power limits, round-trip efficiency and the optional degradation proxy (explicitly marked as an approximation and never remaining-useful-life).
 
-Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBatteryStep`, `createBatteryModel`, `resolveExclusiveBatteryPowers`, `assertExclusiveBatteryDispatch`), grid exchange/outage/tariff settlement (`calculateGridExchange`, `createGridModel`, `initialGridStatus`, `resolveGridStatus`, `transitionGridOutageEvent`, `evaluateTariffCosts`) and integrated storage/microgrid step closure (`settleMicrogridStep`). Simultaneous charge/discharge and simultaneous import/export are prohibited at both model and dispatch boundaries, outage windows emit deterministic `grid-outage` / `grid-return` transitions with zero exchange, unverified tariffs keep economic metrics disabled (`null`), and every step closes the 10-term ledger including rated AC clipping, curtailed surplus, standby and battery losses across 50 seeds × 10,000 randomized steps (`AC-03`). Phase `04A` has not yet started.
+Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBatteryStep`, `createBatteryModel`, `resolveExclusiveBatteryPowers`, `assertExclusiveBatteryDispatch`), grid exchange/outage/tariff settlement (`calculateGridExchange`, `createGridModel`, `initialGridStatus`, `resolveGridStatus`, `transitionGridOutageEvent`, `evaluateTariffCosts`) and integrated storage/microgrid step closure (`settleMicrogridStep`). Simultaneous charge/discharge and simultaneous import/export are prohibited at both model and dispatch boundaries, outage windows emit deterministic `grid-outage` / `grid-return` transitions with zero exchange, unverified tariffs keep economic metrics disabled (`null`), and every step closes the 10-term ledger including rated AC clipping, curtailed surplus, standby and battery losses across 50 seeds × 10,000 randomized steps (`AC-03`).
+
+Tasks 04A.1 and 04A.4 add `runVerticalSlice24h`, `parseWokwiTelemetryPayload`, `parseWokwiReplayJsonl`, and `buildWokwiDownlinkCommand` in `src/simulation/vertical-slice.ts`, providing a pure browser/Node 24h coordinator (PV + tracker + 03.5 loss breakdown + battery kWh/SOC + 3-tier dummy load) plus offline JSONL replay parsing and strictly bounded `<= 5V` Wokwi commands (`CON-15`, `FR-EMB-06`, `FR-EMB-08`).
 
 ## Inputs
 
@@ -146,7 +148,7 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 129 engine tests and the application's ten, 139 in total:
+`npm run test` runs 132 engine tests and the application's twelve, 144 in total:
 
 - [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 18 tests — the shipped scenarios
   validate and describe their geometry; optional shading profiles, tracking combinations, battery
@@ -214,8 +216,14 @@ node scripts/validate-scenarios.mjs
 - [`src/simulation/replay.test.ts`](src/simulation/replay.test.ts), 1 test — AC-02 deterministic
   replay across 3 independent runs × 4 committed scenarios (1×, 60×, 1000×), verifying identical step
   results (`<= 1e-9` relative), ordered event journals, ledger closure, and run manifests.
+- [`src/simulation/vertical-slice.test.ts`](src/simulation/vertical-slice.test.ts), 3 tests — 24h balanced
+  vertical-slice execution across fixed, dusty, shaded and single-axis tracking scenarios, bounded
+  `<= 5V` Wokwi downlink command generation, and deterministic 60-second offline JSONL fixture replay
+  plus `FR-EMB-06` unitless light-proxy enforcement.
 - [`src/lib/config/layers.test.ts`](../../src/lib/config/layers.test.ts), 10 application tests — the
   four layers stay separate and resolution fails closed.
+- [`src/lib/hil/mqtt-bridge.test.ts`](../../src/lib/hil/mqtt-bridge.test.ts), 2 application tests —
+  missing/placeholder Wokwi MQTT topic prefixes fail closed and topic paths resolve deterministically.
 
 `node scripts/check-config.mjs` proves eleven failure classes outside Vitest, audits every numeric
 property in the contract, and asserts that no layer is silently merged. `node scripts/check-time.mjs`
@@ -231,11 +239,11 @@ feeds eleven broken ledgers back through the public API. `node scripts/validate-
 committed scenario. None of the commands needs a build: Node strips the TypeScript types, and
 `erasableSyntaxOnly` keeps the source within what stripping accepts (DEC-033).
 
-**Not covered yet.** Phase 04A (rough live dashboard wiring, 3D cutaway scene and Wokwi HIL loop),
-Phase 05 (household appliance state machines and load traces), Phase 06 (rule baseline, forecast-aware
-scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring, IndexedDB cache persistence
-and ONNX forecasting) remain future integration work and have not yet started. `AC-03` is Met in
-signed checklist v1.5.0, with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
+**Not covered yet.** Phase 05 (household appliance state machines and load traces), Phase 06 (rule
+baseline, forecast-aware scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring,
+IndexedDB cache persistence and ONNX forecasting) remain future integration work; Phase 04A (`04A.1–04A.4`)
+is now wired end-to-end as the rough vertical slice. `AC-03` is Met in signed checklist v1.5.0,
+with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
 
 ## Layout
 
@@ -280,4 +288,6 @@ signed checklist v1.5.0, with its 50 seeds × 10,000 steps evidence in `storage.
 | `src/grid/model.test.ts` | Four grid exchange, outage transition and tariff-gating tests |
 | `src/storage/microgrid.ts` | Integrated PV/inverter + battery + grid step settlement with 10-term ledger closure |
 | `src/storage/storage.test.ts` | Four storage validation tests including 7-day cycling and 50 seeds × 10,000 steps `AC-03` |
+| `src/simulation/vertical-slice.ts` | Headless 24h vertical-slice coordinator and offline Wokwi JSONL telemetry/downlink helpers (04A.1, 04A.4) |
+| `src/simulation/vertical-slice.test.ts` | Three vertical-slice, downlink command and 60s JSONL replay tests |
 | `package.json` | `@dar-chams/engine`, TypeScript-source exports for the workspace |

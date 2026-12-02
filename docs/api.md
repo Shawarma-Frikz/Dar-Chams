@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.15.0 |
+| Version | 1.16.0 |
 | Date | 2026-12-02 |
-| Phase | 01–04.5; v1.15.0 adds battery parameter spec, battery step & mutual-exclusion model, grid exchange/outage/tariff evaluator and microgrid storage step closure (DEC-007, DEC-008, DEC-039, DEC-051) |
+| Phase | 01–04A.4; v1.16.0 adds Phase 04A headless 24h vertical-slice coordinator and offline Wokwi JSONL telemetry/command helpers (DEC-026, DEC-054, DEC-055, CON-15) |
 | Checked by | `node scripts/check-docs.mjs` |
 | Related | [Documentation system](documentation.md) §4 · [Data dictionary](data-dictionary.md) · DEC-002, DEC-033, DEC-037–DEC-051 |
 
@@ -241,6 +241,17 @@ with the engine and not only with the application.
 | `EventJournal` | type | Append validated events, read immutable snapshots and inspect event count |
 | `SimulationEvent` | type | A typed event plus stable event ID and deterministic sequence number |
 | `SimulationEventInput` | type | Discriminated event inputs for appliance, SOC, grid, forecast, inverter and optimization transitions |
+| `runVerticalSlice24h` | function | Executes a 24h deterministic simulation combining SunCalc, active PV tracking, 03.5 loss breakdown, 3-tier dummy load, battery SOC/kWh and 10-term ledger closure |
+| `parseWokwiTelemetryPayload` | function | Validates a live MQTT or replay ESP32/Wokwi JSON telemetry frame, enforcing unitless ADC1 light proxy and low-voltage actuator bounds |
+| `parseWokwiReplayJsonl` | function | Parses a committed 60-second offline JSONL fixture into validated `WokwiTelemetryFrame` records |
+| `buildWokwiDownlinkCommand` | function | Builds a strictly bounded `<= 5V` low-voltage downlink payload (`tilt_deg`, `stow`, Tier 1–3 proxies) from a vertical-slice step |
+| `VerticalSliceOptions` | type | Optional horizon hours and system derate override for `runVerticalSlice24h` |
+| `VerticalSliceRun` | type | Full 24h vertical-slice output including per-step snapshots, battery spec, clear-sky/actual totals and `DailyBalance` |
+| `VerticalSliceStepLosses` | type | Attributed clear-sky baseline and cloud, soiling, shading, temperature, system, clipping, conversion, standby and actuator losses |
+| `VerticalSliceStepSnapshot` | type | Single-step PV, tracker, battery kWh/SOC, 3-tier load dummy, grid, losses and balance residual |
+| `VerticalSliceTierStatus` | type | Tier 1–3 dummy power levels and active/shed flags for software and HIL indicators |
+| `WokwiDownlinkCommand` | type | Strictly bounded low-voltage Wokwi servo/LED command contract (`CON-15`) |
+| `WokwiTelemetryFrame` | type | Validated Wokwi/Physical/Replay telemetry record (`MET-93`, `MET-94`, `MET-95` unitless proxy and actuator echo) |
 <!-- engine-exports:end -->
 
 The schema is the authority; the interfaces give the engine a typed view after validation. A change

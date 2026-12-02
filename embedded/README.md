@@ -47,3 +47,7 @@ Both the ESP32 firmware and the Overview UI (`/` → **Wokwi HIL via MQTT-over-W
      node scripts/capture-wokwi-fixture.mjs --duration 60 --out fixtures/wokwi-04a-60s.jsonl
      ```
    - This updates `fixtures/wokwi-04a-60s.jsonl` and marks `fixtures/wokwi-04a-60s.meta.json` with `captureKind: "wokwi-capture"` and `genuineCaptureVerified: true`.
+
+## Phase 04A verification status
+
+As of 2026-12-02, the owner confirmed the interactive sensor-to-UI flow, opt-in servo and tier-LED downlinks, boot-stow behavior, and a 60-second wall-clock Wokwi capture. The committed fixture contains 10 validated packets with simulated ESP32 uptime from 175 to 193 seconds (an 18-second simulated span); this is distinct from the 60-second wall-clock session. Phase 04A is complete. `AC-36` remains pending for its later Phase 11/12 bench-safety scope.

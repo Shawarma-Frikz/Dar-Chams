@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Version | 0.1.0 |
-| Phase | 01–04A.4: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation, battery spec/step model with mutual exclusion, grid exchange/outage/tariff model, AC-03 storage validation and Phase 04A 24h vertical-slice + HIL replay coordinator |
+| Phase | 01–06: component ports, deterministic clock/events, numerical guards, PV/weather geometry, active single-axis/dual-axis tracking, irradiance, panel thermal derating, DC/AC output, expected-vs-actual loss breakdown, tracking/shading validation, battery spec/step model with mutual exclusion, grid exchange/outage/tariff model, AC-03 storage validation, Phase 04A 24h vertical-slice + HIL replay coordinator, Phase 05 household/room/appliance state machine & load trace, and Phase 06 baseline/scheduler/oracle EMS & paired comparison runner |
 | Boundary | No React, Next.js, Three.js, DOM or browser API may be imported (DEC-002) |
 | Checked by | `npm run test`, `node scripts/check-config.mjs`, `node scripts/check-time.mjs`, `node scripts/check-units.mjs`, `node scripts/check-balance.mjs` |
 | API | [`docs/api.md`](../../docs/api.md) §1 |
@@ -79,6 +79,12 @@ Tasks 04.2–04.5 implement the energy-bucket battery step update (`calculateBat
 
 Tasks 04A.1 and 04A.4 add `runVerticalSlice24h`, `parseWokwiTelemetryPayload`, `parseWokwiReplayJsonl`, and `buildWokwiDownlinkCommand` in `src/simulation/vertical-slice.ts`, providing a pure browser/Node 24h coordinator (PV + tracker + 03.5 loss breakdown + battery kWh/SOC + 3-tier dummy load) plus offline JSONL replay parsing and strictly bounded `<= 5V` Wokwi commands (`CON-15`, `FR-EMB-06`, `FR-EMB-08`).
 
+Phase 05 (`05.1–05.5`) adds `src/household/*` inside `@dar-chams/engine`: `buildHouseTwinBinding` (`FR-LOD-01` 1-to-1 engine/3D room and appliance mapping + occupancy schedules), `CORE_APPLIANCE_CATALOGUE` and `createHouseholdPreset` (`economical`, `typical`, `high-consumption`, `high-flexibility`), `deriveApplianceCycleSpec` (`FR-LOD-02`), `simulateHouseholdLoadTrace` (deterministic seeded load curves with exact component sums, `FR-LOD-04`), strict appliance state machines with non-interruptible cycle locking (`AC-23` tested across 12,000 actual randomized transition attempts), Tier 1–3 priority projection (`FR-LOD-05`), and validated user mutation controls (`applyUserHouseholdAction`, `FR-LOD-06`).
+
+Phase 06 (`06.1–06.5`) adds `src/ems/*` inside `@dar-chams/engine` while preserving `AC-04` observation isolation: `BASELINE_DECISION_TABLE` and `evaluateBaselineStep` (`FR-EMS-01`..`07`, `AC-24` priority shedding with hysteresis and explicit unmet-critical-demand accounting), `createDecisionExplanation` / `validateDecisionExplanations` (`AC-26`), and `planHorizonSchedule` (`AC-25` feasible horizon optimization across 220 randomized scenarios, with cycles kept inside their local-time deadlines, plus `AC-12` automatic baseline fallback). `runPairedPolicyComparison` (`AC-09`, `AC-10`, `AC-11`) settles policy runs through the 10-term ledger, accepts distinct optional scheduler forecast frames while the oracle uses realized weather, and hashes the complete scenario, realized/forecast weather, load trace and horizon in its FNV-1a manifest. For transparency, the reported oracle is the best observed self-consumption among the perfect-foresight, baseline and scheduler runs; it is an empirical upper envelope for those paired runs, not a proof of a globally optimal dispatch.
+
+The Phase 05/06 engine implementation is present; its acceptance rows remain `Pending` in the signed checklist until separately reviewed and signed off.
+
 ## Inputs
 
 - A **scenario document** of unknown shape, supplied by the caller. The engine never reads a file
@@ -148,7 +154,7 @@ node scripts/check-balance.mjs
 node scripts/validate-scenarios.mjs
 ```
 
-`npm run test` runs 132 engine tests and the application's twelve, 144 in total:
+`npm run test` runs 145 engine tests and the application's twelve, 157 in total across 24 files:
 
 - [`src/config/scenario.test.ts`](src/config/scenario.test.ts), 18 tests — the shipped scenarios
   validate and describe their geometry; optional shading profiles, tracking combinations, battery
@@ -239,10 +245,7 @@ feeds eleven broken ledgers back through the public API. `node scripts/validate-
 committed scenario. None of the commands needs a build: Node strips the TypeScript types, and
 `erasableSyntaxOnly` keeps the source within what stripping accepts (DEC-033).
 
-**Not covered yet.** Phase 05 (household appliance state machines and load traces), Phase 06 (rule
-baseline, forecast-aware scheduler and load shedding) and Phase 07 (live browser Open-Meteo wiring,
-IndexedDB cache persistence and ONNX forecasting) remain unstarted future integration work; Phase 04A (`04A.1–04A.4`) is complete based on owner-confirmed interactive Wokwi verification and a 60-second wall-clock capture. Its committed fixture contains 10 valid packets across `175–193 s` of simulated uptime (18 seconds). `AC-36` remains Pending for later Phase 11/12 bench-safety scope. `AC-03` is Met in signed checklist v1.5.0,
-with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
+**Not covered yet.** Phase 07 (live browser Open-Meteo wiring, IndexedDB cache persistence, forecasting error metrics and ONNX fault/ML models), Phases 08–09 (interactive 3D room/twin UI and full screen views), and Phases 10–15 remain future integration work (`AC-03` is Met in signed checklist v1.5.0 with 50 seeds × 10,000 steps in `storage.test.ts`; Phase 05 and 06 engine implementations and property tests are present, while checklist AC-09..AC-12 and AC-23..AC-26 await owner sign-off).
 
 ## Layout
 
@@ -288,5 +291,15 @@ with its 50 seeds × 10,000 steps evidence in `storage.test.ts`.
 | `src/storage/microgrid.ts` | Integrated PV/inverter + battery + grid step settlement with 10-term ledger closure |
 | `src/storage/storage.test.ts` | Four storage validation tests including 7-day cycling and 50 seeds × 10,000 steps `AC-03` |
 | `src/simulation/vertical-slice.ts` | Headless 24h vertical-slice coordinator and offline Wokwi JSONL telemetry/downlink helpers (04A.1, 04A.4) |
-| `src/simulation/vertical-slice.test.ts` | Three vertical-slice, downlink command and 60s JSONL replay tests |
+| `src/simulation/vertical-slice.test.ts` | Three vertical-slice, downlink command and JSONL replay tests |
+| `src/household/tiers.ts` | Priority classification and Tier 1–3 software/HIL mapping (`05.4`, `FR-LOD-05`) |
+| `src/household/state-machine.ts` | Strict 6-state appliance state machine with non-interruptible cycles (`05.3`, `AC-23`) |
+| `src/household/catalogue.ts` | Shared 3D entity mapping, core catalogue, presets and seeded load traces (`05.1`, `05.2`, `FR-LOD-04`) |
+| `src/household/actions.ts` | User controls (`toggle_device`, `edit_schedule`, `set_priority`, `apply_preset`) (`05.5`) |
+| `src/household/household.test.ts` | Phase 05 suite including 12,000 randomized `AC-23` state transitions |
+| `src/ems/explanations.ts` | Decision explanation builder and `AC-26` completeness validator (`06.4`) |
+| `src/ems/baseline.ts` | Rule-based baseline controller, shedding hysteresis and surplus allocation (`06.1`, `06.3`, `AC-24`) |
+| `src/ems/scheduler.ts` | Forecast-aware feasible scheduler (`AC-25`) and `AC-12` auto-baseline fallback (`06.2`) |
+| `src/ems/comparison.ts` | Perfect-foresight oracle (`AC-11`) and manifest-hashed paired runner (`06.5`, `AC-09`–`AC-12`) |
+| `src/ems/ems.test.ts` | Phase 06 suite including `AC-24`, 220 randomized `AC-25` checks and 12 paired runs |
 | `package.json` | `@dar-chams/engine`, TypeScript-source exports for the workspace |

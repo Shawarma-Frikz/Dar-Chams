@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2.0.0 |
-| Date | 2026-12-01 |
-| Phase | 00.1–00.8, 01, 02, 03, 04 (04.1–04.5), and 04A (04A.1–04A.4) complete against Roadmap v2.3; owner confirmed the interactive Wokwi loop and 60-second capture. The fixture has 10 valid frames across 18 seconds of simulated uptime. Phase 05 not started |
+| Version | 2.1.0 |
+| Date | 2026-12-03 |
+| Phase | Phase 05 (05.1–05.5) and 06 (06.1–06.5) engine implementations are present against Roadmap v2.3; signed-checklist acceptance remains Pending (AC-23–26 and AC-09–12). AC-11 is an empirical best-observed upper envelope, not a global-optimum proof. Phase 07 next |
 | Authority | [Dar Chams Final Prototype (v2.3)](../Dar%20Chams%20-%20The%20final%20prototype.html), [requirements](requirements.md), [acceptance checklist](acceptance-checklist.md) |
 | Decision | DEC-041–DEC-055 |
 

@@ -237,6 +237,104 @@ export type {
   WokwiTelemetryFrame,
 } from './simulation/vertical-slice.ts';
 
+export {
+  DEFAULT_PRIORITY_SHED_ORDER,
+  classifyApplianceTier,
+  hilTierForPriority,
+  projectApplianceTierIndicators,
+  resolveShedOrder,
+} from './household/tiers.ts';
+export type {
+  ApplianceHilTier,
+  ApplianceTierClassification,
+  ApplianceTierLabel,
+  ApplianceTierProjection,
+} from './household/tiers.ts';
+export {
+  ALL_APPLIANCE_STATES,
+  ALLOWED_APPLIANCE_TRANSITIONS,
+  advanceApplianceStep,
+  createApplianceRuntimeState,
+  createHouseholdApplianceModel,
+  isNonInterruptibleAppliance,
+  toSimulationEventInput,
+  transitionApplianceState,
+} from './household/state-machine.ts';
+export type {
+  ApplianceRuntimeState,
+  ApplianceState,
+  ApplianceTransitionReason,
+  ApplianceTransitionRecord,
+  ApplianceTransitionResult,
+} from './household/state-machine.ts';
+export {
+  CORE_APPLIANCE_CATALOGUE,
+  buildHouseTwinBinding,
+  createDailyStepGridForScenario,
+  createHouseholdPreset,
+  deriveApplianceCycleSpec,
+  isMinuteInWindow,
+  parseClockMinutes,
+  simulateHouseholdLoadTrace,
+} from './household/catalogue.ts';
+export type {
+  ApplianceCycleSpec,
+  ApplianceEnergyTotal,
+  ApplianceStepLoad,
+  ApplianceTwinEntity,
+  HouseholdLoadTrace,
+  HouseholdPresetName,
+  HouseholdStepTrace,
+  HouseTwinBinding,
+  OccupancyPeriod,
+  RoomTwinEntity,
+} from './household/catalogue.ts';
+export { applyUserHouseholdAction } from './household/actions.ts';
+export type { UserActionOutcome, UserHouseholdAction } from './household/actions.ts';
+
+export { createDecisionExplanation, validateDecisionExplanations } from './ems/explanations.ts';
+export type {
+  DecisionAlternative,
+  DecisionControllerKind,
+  DecisionExplanation,
+  DecisionForecastSnapshot,
+} from './ems/explanations.ts';
+export {
+  BASELINE_DECISION_TABLE,
+  createBaselineScheduler,
+  evaluateBaselineStep,
+} from './ems/baseline.ts';
+export type {
+  BaselineDecisionRow,
+  BaselineHardwareLimits,
+  BaselineShedState,
+  BaselineStepDecision,
+  BaselineStepInput,
+  BaselineSurplusAllocation,
+} from './ems/baseline.ts';
+export { SCHEDULER_OBJECTIVE_SPEC, planHorizonSchedule } from './ems/scheduler.ts';
+export type {
+  FlexibleTaskPlacement,
+  ForecastHorizonStep,
+  ScheduleConstraintViolation,
+  SchedulePlan,
+  SchedulePlanInput,
+  SchedulePlanStep,
+  ScheduleResult,
+  SchedulerObjectiveSpec,
+} from './ems/scheduler.ts';
+export {
+  computeComparisonInputManifestHash,
+  formatComparisonCsv,
+  runPairedPolicyComparison,
+} from './ems/comparison.ts';
+export type {
+  ComparisonInputManifestInput,
+  PairedComparisonInput,
+  PairedComparisonResult,
+  PolicyRunMetrics,
+} from './ems/comparison.ts';
+
 export type {
   Appliance,
   ApplianceProfile,

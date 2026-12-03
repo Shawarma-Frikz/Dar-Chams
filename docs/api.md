@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.16.0 |
-| Date | 2026-12-02 |
-| Phase | 01–04A.4; v1.16.0 adds Phase 04A headless 24h vertical-slice coordinator and offline Wokwi JSONL telemetry/command helpers (DEC-026, DEC-054, DEC-055, CON-15) |
+| Version | 1.17.0 |
+| Date | 2026-12-03 |
+| Phase | 01–06; v1.17.0 adds Phase 05 household/room/appliance catalogue, presets, state machines and tier classification plus Phase 06 baseline dispatch, priority shedding, forecast-aware scheduler, explanations, oracle and paired comparison runner inside `@dar-chams/engine` |
 | Checked by | `node scripts/check-docs.mjs` |
 | Related | [Documentation system](documentation.md) §4 · [Data dictionary](data-dictionary.md) · DEC-002, DEC-033, DEC-037–DEC-051 |
 
@@ -240,7 +240,7 @@ with the engine and not only with the application.
 | `createEventJournal` | function | Creates an append-only, timestamp-ordered event journal with IDs derived from scenario ID, seed and sequence |
 | `EventJournal` | type | Append validated events, read immutable snapshots and inspect event count |
 | `SimulationEvent` | type | A typed event plus stable event ID and deterministic sequence number |
-| `SimulationEventInput` | type | Discriminated event inputs for appliance, SOC, grid, forecast, inverter and optimization transitions |
+| `SimulationEventInput` | type | Discriminated event inputs for appliance, SOC, grid, forecast, inverter and optimization transitions; optimization actions may originate from the user |
 | `runVerticalSlice24h` | function | Executes a 24h deterministic simulation combining SunCalc, active PV tracking, 03.5 loss breakdown, 3-tier dummy load, battery SOC/kWh and 10-term ledger closure |
 | `parseWokwiTelemetryPayload` | function | Validates a live MQTT or replay ESP32/Wokwi JSON telemetry frame, enforcing unitless ADC1 light proxy and low-voltage actuator bounds |
 | `parseWokwiReplayJsonl` | function | Parses a committed 60-second offline JSONL fixture into validated `WokwiTelemetryFrame` records |
@@ -252,6 +252,81 @@ with the engine and not only with the application.
 | `VerticalSliceTierStatus` | type | Tier 1–3 dummy power levels and active/shed flags for software and HIL indicators |
 | `WokwiDownlinkCommand` | type | Strictly bounded low-voltage Wokwi servo/LED command contract (`CON-15`) |
 | `WokwiTelemetryFrame` | type | Validated Wokwi/Physical/Replay telemetry record (`MET-93`, `MET-94`, `MET-95` unitless proxy and actuator echo) |
+| `DEFAULT_PRIORITY_SHED_ORDER` | const | Default shedding priority order (`discretionary`, `flexible`, `important`, `critical`) |
+| `classifyApplianceTier` | function | Maps a declared appliance priority to HIL tier `1–3` and default critical protection |
+| `hilTierForPriority` | function | Maps `Priority` deterministically to HIL LED tier `1`, `2`, or `3` (`FR-LOD-05`) |
+| `projectApplianceTierIndicators` | function | Projects active appliance IDs into Tier 1–3 boolean indicator outputs (`CON-15`) |
+| `resolveShedOrder` | function | Resolves shedding order while stripping `critical` unless emergency override is enabled |
+| `ApplianceHilTier` | type | `1`, `2`, or `3` low-voltage HIL tier identifier |
+| `ApplianceTierClassification` | type | Priority-to-tier mapping record for one appliance |
+| `ApplianceTierLabel` | type | `'critical'`, `'flexible'`, or `'discretionary'` tier label |
+| `ApplianceTierProjection` | type | Active Tier 1–3 indicator states and active IDs per tier |
+| `ALL_APPLIANCE_STATES` | const | All six valid appliance state-machine states |
+| `ALLOWED_APPLIANCE_TRANSITIONS` | const | Legal directed transition map (`off`, `scheduled`, `running`, `deferred_shed`, `completed`, `unavailable`) |
+| `advanceApplianceStep` | function | Advances an active appliance cycle by one step, accumulating `Wh` and completing finished cycles |
+| `createApplianceRuntimeState` | function | Initializes runtime state for an appliance (`nonInterruptible`, step count, `0 Wh`) |
+| `createHouseholdApplianceModel` | function | Returns `ApplianceModel` component implementation computing `loadPower` and `loadEnergy` |
+| `isNonInterruptibleAppliance` | function | True when an appliance declares `flexibility.non_interruptible` |
+| `toSimulationEventInput` | function | Converts an `ApplianceTransitionRecord` into an `EventJournal`-compatible event |
+| `transitionApplianceState` | function | Enforces strict legal transitions and non-interruptible cycle locking (`FR-LOD-03`, `AC-23`) |
+| `ApplianceRuntimeState` | type | Immutable state-machine cursor, elapsed steps and cumulative `Wh` for one appliance |
+| `ApplianceState` | type | `'off'`, `'scheduled'`, `'running'`, `'deferred_shed'`, `'completed'`, or `'unavailable'` |
+| `ApplianceTransitionReason` | type | Named domain reason for a state transition |
+| `ApplianceTransitionRecord` | type | Accepted transition record with `timestamp`, `entityId`, `fromState`, `toState` and reason (`AC-23`) |
+| `ApplianceTransitionResult` | type | Accepted `{ ok: true, next, event }` or rejected `{ ok: false, violatedConstraint, reason }` |
+| `CORE_APPLIANCE_CATALOGUE` | const | Phase `05.2` core nine-appliance catalogue (`fridge` through `irrigation_pump`) |
+| `buildHouseTwinBinding` | function | Maps household rooms and appliances 1-to-1 between engine entities and 3D mesh IDs (`FR-LOD-01`) |
+| `createDailyStepGridForScenario` | function | Convenience step grid helper over ISO start, timestep and horizon hours |
+| `createHouseholdPreset` | function | Builds validated `economical`, `typical`, `high-consumption` or `high-flexibility` household presets |
+| `deriveApplianceCycleSpec` | function | Derives cycle duration, steps and `Wh`/`kWh` energy including cross-midnight windows (`FR-LOD-02`) |
+| `isMinuteInWindow` | function | True when a local minute-of-day lies inside `[start, end)` supporting midnight wrap |
+| `parseClockMinutes` | function | Parses strict `HH:MM` clock strings into `[0, 1439]` minute-of-day integers |
+| `simulateHouseholdLoadTrace` | function | Generates deterministic seeded per-appliance and exact-sum household load traces (`FR-LOD-04`) |
+| `ApplianceCycleSpec` | type | Derived duration, step count and energy (`Wh`/`kWh`) per appliance cycle |
+| `ApplianceEnergyTotal` | type | Per-appliance `Wh`/`kWh` run total and active step count |
+| `ApplianceStepLoad` | type | Single-step scheduled state, `Watts` and `WattHours` for one appliance |
+| `HouseholdLoadTrace` | type | Complete seeded per-step load trace plus exact per-appliance and household `kWh` totals |
+| `HouseholdPresetName` | type | `'economical'`, `'typical'`, `'high-consumption'`, or `'high-flexibility'` |
+| `HouseholdStepTrace` | type | Single-step total `Watts`/`WattHours` and per-appliance vector |
+| `HouseTwinBinding` | type | Shared engine/3D room and appliance entity-to-mesh index plus occupancy periods |
+| `OccupancyPeriod` | type | Site-time window with occupancy factor and occupied room IDs |
+| `RoomTwinEntity` | type | Shared room entity/mesh binding record |
+| `ApplianceTwinEntity` | type | Shared appliance entity/mesh binding record with rated power and HIL tier |
+| `applyUserHouseholdAction` | function | Applies user device toggle, schedule edit, priority change or preset switch with event logging (`FR-LOD-06`) |
+| `UserActionOutcome` | type | Immutable updated household/runtime plus logged event, or violated-constraint rejection |
+| `UserHouseholdAction` | type | Discriminated user control actions (`toggle_device`, `edit_schedule`, `set_priority`, `apply_preset`) |
+| `createDecisionExplanation` | function | Creates an immutable `DecisionExplanation` carrying trigger, observation, constraints, alternatives and effect |
+| `validateDecisionExplanations` | function | Verifies `100%` explanation completeness and absence of orphan entity references (`AC-26`) |
+| `DecisionAlternative` | type | Alternative considered alongside its explicit rejection reason |
+| `DecisionControllerKind` | type | `'baseline'`, `'scheduler'`, `'oracle'`, or `'fallback'` |
+| `DecisionExplanation` | type | Structured `FR-EMS-08` / `AC-26` decision explanation record |
+| `DecisionForecastSnapshot` | type | Observation-only (`AC-04`) PV/load/SOC/grid/tariff snapshot captured on a decision |
+| `BASELINE_DECISION_TABLE` | const | Documented condition-action-reason table for baseline dispatch (`FR-EMS-01`) |
+| `createBaselineScheduler` | function | Wraps `evaluateBaselineStep` into the `Scheduler` port (`AC-04`) |
+| `evaluateBaselineStep` | function | Deterministic baseline dispatch, priority load shedding with hysteresis (`AC-24`), critical unmet demand and `FR-EMS-07` surplus allocation |
+| `BaselineDecisionRow` | type | Single row of `BASELINE_DECISION_TABLE` |
+| `BaselineHardwareLimits` | type | Battery SOC/power bounds and grid import/export watt limits |
+| `BaselineShedState` | type | Hysteresis memory tracking currently suppressed priority classes |
+| `BaselineStepDecision` | type | Step dispatch, shedding result, HIL tiers, exclusive battery request, surplus allocation and explanation |
+| `BaselineStepInput` | type | Observation-bounded inputs for one baseline evaluation step |
+| `BaselineSurplusAllocation` | type | Allocation of surplus PV across charge, export and curtailment with residual `Wh` check |
+| `SCHEDULER_OBJECTIVE_SPEC` | const | Explicit hard constraints and weighted objective preferences (`FR-EMS-03`) |
+| `planHorizonSchedule` | function | Plans feasible flexible schedules over a horizon, rejects infeasible requests with violated constraint (`AC-25`), and auto-falls back on missing/stale forecasts (`AC-12`) |
+| `FlexibleTaskPlacement` | type | Scheduled step placement and score for one flexible appliance |
+| `ForecastHorizonStep` | type | Public per-step forecast/observation input with optional `stale` flag |
+| `ScheduleConstraintViolation` | type | Named constraint violation code when a horizon schedule is rejected |
+| `SchedulePlan` | type | Verified feasible multi-step schedule, placements, battery dispatch and explanations |
+| `SchedulePlanInput` | type | Horizon scheduling request with policy, limits, forecast and uncertainty margin |
+| `SchedulePlanStep` | type | Single-step planned dispatch, battery request and projected SOC |
+| `ScheduleResult` | type | Feasible plan, automatic baseline fallback (`AC-12`), or constraint-violation rejection (`AC-25`) |
+| `SchedulerObjectiveSpec` | type | Hard constraints list and weighted optimization preference weights (`FR-EMS-03`) |
+| `computeComparisonInputManifestHash` | function | Computes a stable FNV-1a hash over the full scenario, realized and forecast weather frames, household load trace, horizon and forecast fault (`FR-EMS-09`) |
+| `formatComparisonCsv` | function | Renders paired comparison results (`AC-10`, `AC-11`) into CSV rows |
+| `runPairedPolicyComparison` | function | Executes baseline and scheduler against identical hashed inputs; uses realized weather for a perfect-foresight candidate and reports the best observed self-consumption across all three (`AC-09`–`AC-12`) |
+| `ComparisonInputManifestInput` | type | Complete canonical inputs shared by a paired comparison: scenario, realized/forecast weather, load trace and horizon |
+| `PairedComparisonInput` | type | Scenario, horizon, optional realized and forecast weather, seeded load trace, forecast fault and manifest identity check |
+| `PairedComparisonResult` | type | Paired metrics, complete-input hash, selected oracle candidate, oracle percentage scores, events and explanations |
+| `PolicyRunMetrics` | type | `AC-10` completeness metrics (`criticalLoadUptimePct`, `unmetDemandKwh`, `curtailmentKwh`, `selfConsumptionPct`, `importCostTnd`, throughput, disruption, ledger residual) |
 <!-- engine-exports:end -->
 
 The schema is the authority; the interfaces give the engine a typed view after validation. A change

@@ -85,7 +85,7 @@ export type SimulationEventInput =
     >
   | EventBase<
       'optimization-action',
-      'optimizer' | 'scheduler',
+      'optimizer' | 'scheduler' | 'user',
       'proposed' | 'scheduled' | 'dispatched',
       'scheduled' | 'dispatched' | 'cancelled',
       {

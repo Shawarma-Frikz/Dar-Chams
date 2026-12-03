@@ -17,6 +17,8 @@ import type {
   SchedulerObservation,
   SchedulerOutput,
 } from '../simulation/interfaces.ts';
+import type { SimulationEventInput } from '../simulation/events.ts';
+import type { WokwiDownlinkCommand } from '../simulation/vertical-slice.ts';
 import { intervalWattHours, watts, type WattHours, type Watts } from '../units/energy.ts';
 import { clampStateOfCharge, stateOfCharge, type StateOfCharge } from '../units/state-of-charge.ts';
 import { createDecisionExplanation, type DecisionExplanation } from './explanations.ts';
@@ -119,6 +121,7 @@ export interface BaselineStepDecision {
   readonly requestedBatteryChargePower: Watts;
   readonly requestedBatteryDischargePower: Watts;
   readonly hilTiers: ApplianceTierProjection;
+  readonly shedEvents: readonly SimulationEventInput[];
   readonly surplusAllocation: BaselineSurplusAllocation;
   readonly explanation: DecisionExplanation;
 }
@@ -278,6 +281,36 @@ export function evaluateBaselineStep(input: BaselineStepInput): BaselineStepDeci
   }));
 
   const hilTiers = projectApplianceTierIndicators(appliances, finalActiveIds);
+  const priorShedSet = new Set<Priority>(input.priorShedState?.shedPriorities ?? []);
+  const shedEvents: SimulationEventInput[] = [];
+  for (const app of appliances) {
+    if ((reqMap.get(app.id) ?? 0) <= 0) continue;
+    const wasShed = priorShedSet.has(app.priority);
+    const isNowShed = shedPriorities.has(app.priority) && !protectedIds.has(app.id);
+    if (!wasShed && isNowShed) {
+      shedEvents.push({
+        kind: 'appliance-stopped',
+        timestamp: observation.step.start,
+        stepIndex: observation.step.index,
+        source: 'scheduler',
+        entityId: `appliance:${app.id}`,
+        previousState: 'on',
+        nextState: 'off',
+        payload: { reason: 'safety' },
+      });
+    } else if (wasShed && !isNowShed) {
+      shedEvents.push({
+        kind: 'appliance-started',
+        timestamp: observation.step.start,
+        stepIndex: observation.step.index,
+        source: 'scheduler',
+        entityId: `appliance:${app.id}`,
+        previousState: 'off',
+        nextState: 'on',
+        payload: { reason: 'scheduled' },
+      });
+    }
+  }
   const reasonCode =
     unmetCriticalDemandW > 0
       ? 'CRITICAL_UNMET_DEMAND'
@@ -353,6 +386,7 @@ export function evaluateBaselineStep(input: BaselineStepInput): BaselineStepDeci
     requestedBatteryChargePower: exclusive.requestedChargePower,
     requestedBatteryDischargePower: exclusive.requestedDischargePower,
     hilTiers,
+    shedEvents,
     surplusAllocation: {
       pvToLoadWatts: watts(Math.min(availablePvW, servedDemandW)),
       toBatteryChargeWatts: exclusive.requestedChargePower,
@@ -361,6 +395,34 @@ export function evaluateBaselineStep(input: BaselineStepInput): BaselineStepDeci
       residualWh: surplusResidualWh,
     },
     explanation,
+  };
+}
+
+/**
+ * Emits a strictly bounded <= 5V Wokwi HIL downlink command directly from a
+ * baseline step's shared Tier 1–3 projection (`06.3`, `CON-15`, `FR-EMB-08`).
+ */
+export function buildHilTierCommandFromBaseline(
+  decision: BaselineStepDecision,
+  options: {
+    readonly tiltDeg: number;
+    readonly stowed: boolean;
+    readonly enable?: boolean;
+    readonly issuedMs?: number;
+  },
+): WokwiDownlinkCommand {
+  const safeEnable = Boolean(options.enable);
+  const clampedTilt = Math.max(0, Math.min(90, Math.round(options.tiltDeg * 10) / 10));
+  return {
+    schema_version: '0.1.0',
+    enable: safeEnable,
+    low_voltage_only: true,
+    tilt_deg: clampedTilt,
+    stow: options.stowed,
+    tier1: decision.hilTiers.tier1CriticalActive,
+    tier2: decision.hilTiers.tier2FlexibleActive,
+    tier3: decision.hilTiers.tier3DiscretionaryActive,
+    issued_ms: options.issuedMs ?? decision.explanation.timestamp,
   };
 }
 

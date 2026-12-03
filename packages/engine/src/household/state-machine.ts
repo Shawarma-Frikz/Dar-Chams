@@ -55,6 +55,9 @@ export interface ApplianceRuntimeState {
   readonly nonInterruptible: boolean;
   readonly requiredCycleSteps: number;
   readonly elapsedCycleSteps: number;
+  readonly minOnSteps: number;
+  readonly minOffSteps: number;
+  readonly stepsInCurrentState: number;
   readonly cumulativeEnergyWh: WattHours;
 }
 
@@ -81,6 +84,8 @@ export type ApplianceTransitionResult =
       readonly violatedConstraint:
         | 'INVALID_TRANSITION'
         | 'NON_INTERRUPTIBLE_CYCLE'
+        | 'MIN_ON_TIME_ACTIVE'
+        | 'MIN_OFF_TIME_ACTIVE'
         | 'UNAVAILABLE_REQUIRES_RESET'
         | 'CYCLE_NOT_COMPLETE'
         | 'INVALID_TIMESTAMP';
@@ -95,6 +100,7 @@ export function createApplianceRuntimeState(
   appliance: Appliance,
   timestepMinutes = 15,
   initialState: ApplianceState = 'off',
+  options?: { readonly minOnSteps?: number; readonly minOffSteps?: number },
 ): ApplianceRuntimeState {
   const durationMinutes = appliance.flexibility?.duration_minutes ?? timestepMinutes;
   const requiredCycleSteps = Math.max(1, Math.ceil(durationMinutes / timestepMinutes));
@@ -105,6 +111,9 @@ export function createApplianceRuntimeState(
     nonInterruptible: isNonInterruptibleAppliance(appliance),
     requiredCycleSteps,
     elapsedCycleSteps: 0,
+    minOnSteps: Math.max(0, Math.floor(options?.minOnSteps ?? 0)),
+    minOffSteps: Math.max(0, Math.floor(options?.minOffSteps ?? 0)),
+    stepsInCurrentState: 0,
     cumulativeEnergyWh: intervalWattHours(watts(0), 0),
   };
 }
@@ -169,6 +178,36 @@ export function transitionApplianceState(
         reason: `Cannot interrupt non-interruptible cycle on ${current.applianceId} (${current.elapsedCycleSteps}/${current.requiredCycleSteps} steps done) without fault or emergencyOverride.`,
       };
     }
+
+    if (
+      current.minOnSteps > 0 &&
+      current.stepsInCurrentState < current.minOnSteps &&
+      !emergencyOverride &&
+      toState !== 'completed' &&
+      toState !== 'unavailable'
+    ) {
+      return {
+        ok: false,
+        current,
+        violatedConstraint: 'MIN_ON_TIME_ACTIVE',
+        reason: `Minimum on-time hold (${current.stepsInCurrentState}/${current.minOnSteps} steps) active on ${current.applianceId}.`,
+      };
+    }
+  }
+
+  if (
+    (current.state === 'off' || current.state === 'deferred_shed') &&
+    toState === 'running' &&
+    current.minOffSteps > 0 &&
+    current.stepsInCurrentState < current.minOffSteps &&
+    !emergencyOverride
+  ) {
+    return {
+      ok: false,
+      current,
+      violatedConstraint: 'MIN_OFF_TIME_ACTIVE',
+      reason: `Minimum off-time hold (${current.stepsInCurrentState}/${current.minOffSteps} steps) active on ${current.applianceId}.`,
+    };
   }
 
   const nextElapsed =
@@ -180,6 +219,7 @@ export function transitionApplianceState(
     ...current,
     state: toState,
     elapsedCycleSteps: nextElapsed,
+    stepsInCurrentState: 0,
   };
 
   return {
@@ -212,7 +252,10 @@ export function advanceApplianceStep(
 } {
   if (runtime.state !== 'running') {
     return {
-      next: runtime,
+      next: {
+        ...runtime,
+        stepsInCurrentState: runtime.stepsInCurrentState + 1,
+      },
       stepEnergyWh: intervalWattHours(watts(0), durationMinutes),
       completedEvent: null,
     };
@@ -223,6 +266,7 @@ export function advanceApplianceStep(
   const updated: ApplianceRuntimeState = {
     ...runtime,
     elapsedCycleSteps: nextElapsed,
+    stepsInCurrentState: runtime.stepsInCurrentState + 1,
     cumulativeEnergyWh: addWattHours(runtime.cumulativeEnergyWh, stepEnergyWh),
   };
 

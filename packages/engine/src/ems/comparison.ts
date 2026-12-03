@@ -32,6 +32,7 @@ import {
   type BaselineShedState,
 } from './baseline.ts';
 import { type DecisionExplanation } from './explanations.ts';
+import { solvePerfectForesightOracle, type OracleSolverSummary } from './oracle.ts';
 import { planHorizonSchedule, type ForecastHorizonStep } from './scheduler.ts';
 
 export interface PolicyRunMetrics {
@@ -71,7 +72,7 @@ export interface PairedComparisonInput {
 
 export interface PairedComparisonResult {
   readonly inputManifestHash: string;
-  readonly oracleCandidate: 'perfect-foresight' | 'baseline' | 'scheduler';
+  readonly oracleSolver: OracleSolverSummary;
   readonly scenarioId: string;
   readonly householdPreset: Scenario['household']['preset'];
   readonly seed: number;
@@ -127,7 +128,11 @@ export interface ComparisonInputManifestInput {
   readonly forecastFault?: 'forecast_missing' | 'forecast_stale' | 'forecast_invalid';
 }
 
-/** Hashes the complete canonical inputs shared by every policy in a comparison. */
+/**
+ * Computes a deterministic non-cryptographic 64-bit FNV-1a checksum over the
+ * canonical comparison inputs for reproducibility and input-sensitivity checks
+ * (FR-EMS-09). This is a deterministic fingerprint, not a cryptographic proof of identity.
+ */
 export function computeComparisonInputManifestHash(input: ComparisonInputManifestInput): string {
   return fnv1a64Hex(
     canonicalJson({
@@ -579,8 +584,8 @@ export function runPairedPolicyComparison(input: PairedComparisonInput): PairedC
     fallbackCount: schedulerFallbackCount,
   });
 
-  // 3. Perfect-foresight oracle upper bound on exact realized horizon.
-  const oracleRes = planHorizonSchedule({
+  // 3. Genuine joint perfect-foresight oracle via branch-and-bound on realized horizon.
+  const oracleRes = solvePerfectForesightOracle({
     siteTimezone: scenario.site.timezone,
     timestepMinutes: scenario.simulation.timestep_minutes,
     initialSoc: stateOfCharge(scenario.battery.initial_soc),
@@ -594,19 +599,16 @@ export function runPairedPolicyComparison(input: PairedComparisonInput): PairedC
     batteryRoundTripEfficiency: scenario.battery.round_trip_efficiency,
     appliances: scenario.household.appliances,
     baseRequestedPowerByStepW,
-    forecast: forecastSteps,
-    reserveUncertaintyMarginKwh: 0,
-    allowBaselineFallback: true,
+    realizedHorizon: forecastSteps,
   });
 
-  const oracleDispatch: Array<Record<string, boolean>> =
-    oracleRes.ok && !oracleRes.fallbackTriggered
-      ? oracleRes.plan.steps.map((s) => {
-          const m: Record<string, boolean> = {};
-          for (const d of s.dispatch) m[d.applianceId] = d.enabled;
-          return m;
-        })
-      : baselineDispatch;
+  const oracleDispatch: Array<Record<string, boolean>> = oracleRes.ok
+    ? oracleRes.steps.map((s) => {
+        const m: Record<string, boolean> = {};
+        for (const d of s.dispatch) m[d.applianceId] = d.enabled;
+        return m;
+      })
+    : baselineDispatch;
 
   const oracleAdjustedSteps = loadTrace.steps.map((step, i) => {
     const disp = oracleDispatch[i]!;
@@ -639,38 +641,18 @@ export function runPairedPolicyComparison(input: PairedComparisonInput): PairedC
     pvAcExpectedByStepW,
     loadTrace: { ...loadTrace, steps: oracleAdjustedSteps },
     modeDispatchByStep: oracleDispatch,
-    explanations:
-      oracleRes.ok && !oracleRes.fallbackTriggered
-        ? oracleRes.plan.explanations
-        : baselineExplanations,
+    explanations: oracleRes.ok ? oracleRes.explanations : baselineExplanations,
     fallbackTriggered: false,
     fallbackCount: 0,
   });
 
-  // The realized-weather oracle can also reproduce either paired policy's
-  // feasible dispatch, so select the best observed self-consumption outcome.
-  const oracleCandidates = [
-    { source: 'perfect-foresight' as const, metrics: oracleMetrics },
-    { source: 'baseline' as const, metrics: baselineMetrics },
-    { source: 'scheduler' as const, metrics: schedulerMetrics },
-  ];
-  const selectedOracle = oracleCandidates.reduce((best, candidate) =>
-    candidate.metrics.selfConsumptionPct > best.metrics.selfConsumptionPct ? candidate : best,
-  );
-  const oracleUpperBoundMetrics: PolicyRunMetrics = {
-    ...selectedOracle.metrics,
-    controller: 'oracle',
-  };
-
-  // The oracle upper envelope includes the scheduler candidate, so this ratio
-  // cannot exceed 100% through forecast error or heuristic tie-breaking.
-  const oracleSelfRef = Math.max(1e-6, oracleUpperBoundMetrics.selfConsumptionPct);
+  const oracleSelfRef = Math.max(1e-6, oracleMetrics.selfConsumptionPct);
   const schedulerVsOraclePct = (schedulerMetrics.selfConsumptionPct / oracleSelfRef) * 100;
   const baselineVsOraclePct = (baselineMetrics.selfConsumptionPct / oracleSelfRef) * 100;
 
   return {
     inputManifestHash,
-    oracleCandidate: selectedOracle.source,
+    oracleSolver: oracleRes.solver,
     scenarioId: scenario.id,
     householdPreset: scenario.household.preset,
     seed: scenario.simulation.seed,
@@ -678,7 +660,7 @@ export function runPairedPolicyComparison(input: PairedComparisonInput): PairedC
     stepCount: grid.stepCount,
     baseline: baselineMetrics,
     scheduler: schedulerMetrics,
-    oracle: oracleUpperBoundMetrics,
+    oracle: oracleMetrics,
     schedulerVsOraclePct,
     baselineVsOraclePct,
     events: schedulerEvents,

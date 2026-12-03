@@ -188,10 +188,16 @@ describe('Phase 05 household & appliance domain (05.1–05.5, AC-23)', () => {
     expect(runtime.cumulativeEnergyWh).toBeCloseTo(energySum, 6);
     expect(runtime.cumulativeEnergyWh).toBeCloseTo(1000, 6); // 500 W * 2 h = 1000 Wh
 
-    // Property test (AC-23 >= 10,000 randomized transitions).
+    // Property test (AC-23 >= 10,000 randomized transitions + exact multi-appliance energy reconciliation).
+    const tv = CORE_APPLIANCE_CATALOGUE.find((a) => a.id === 'tv')!;
     const rand = seededPrng(20260503);
     const journal = createEventJournal(baseScenario.id, baseScenario.simulation.seed);
-    let current = createApplianceRuntimeState(washer, 15, 'off');
+    let washerRt = createApplianceRuntimeState(washer, 15, 'off');
+    let tvRt = createApplianceRuntimeState(tv, 15, 'off', { minOnSteps: 2, minOffSteps: 1 });
+    let expectedHouseholdTotalWh = addWattHours(
+      washerRt.cumulativeEnergyWh,
+      tvRt.cumulativeEnergyWh,
+    );
     let acceptedCount = 0;
     let transitionAttempts = 0;
 
@@ -201,11 +207,17 @@ describe('Phase 05 household & appliance domain (05.1–05.5, AC-23)', () => {
       const ts = ((t0 as number) + iter * 60_000) as typeof t0;
       const target = ALL_APPLIANCE_STATES[Math.floor(rand() * ALL_APPLIANCE_STATES.length)]!;
       const emergency = rand() < 0.08;
+      const pickWasher = iter % 2 === 0;
+      let current = pickWasher ? washerRt : tvRt;
+      const powerW = pickWasher ? washer.rated_power_w : tv.rated_power_w;
 
-      // Randomly advance some running cycles, then still attempt a transition.
-      if (current.state === 'running' && rand() < 0.45) {
-        const stepped = advanceApplianceStep(current, watts(500), 15, ts, iter);
+      // Advance simulation step on both components before attempting state transitions.
+      if (rand() < 0.45) {
+        const stepped = advanceApplianceStep(current, watts(powerW), 15, ts, iter);
+        expectedHouseholdTotalWh = addWattHours(expectedHouseholdTotalWh, stepped.stepEnergyWh);
         current = stepped.next;
+        if (pickWasher) washerRt = current;
+        else tvRt = current;
       }
 
       const res = transitionApplianceState(current, target, {
@@ -222,9 +234,10 @@ describe('Phase 05 household & appliance domain (05.1–05.5, AC-23)', () => {
       if (res.ok) {
         acceptedCount += 1;
         expect(ALLOWED_APPLIANCE_TRANSITIONS[res.event.fromState]).toContain(res.event.toState);
-        expect(res.event.entityId).toBe('appliance:washing_machine');
+        expect(res.event.entityId).toBe(current.entityId);
         expect(res.event.timestamp).toBe(ts);
-        current = res.next;
+        if (pickWasher) washerRt = res.next;
+        else tvRt = res.next;
 
         const journalEvent = toSimulationEventInput(res.event);
         if (journalEvent) journal.append(journalEvent);
@@ -234,6 +247,48 @@ describe('Phase 05 household & appliance domain (05.1–05.5, AC-23)', () => {
     expect(transitionAttempts).toBe(12_000);
     expect(acceptedCount).toBeGreaterThan(2500);
     expect(journal.size).toBeGreaterThan(500);
+    const componentSumWh = addWattHours(washerRt.cumulativeEnergyWh, tvRt.cumulativeEnergyWh);
+    expect(Math.abs(componentSumWh - expectedHouseholdTotalWh)).toBeLessThanOrEqual(1e-9);
+
+    // Explicit minOnSteps / minOffSteps hold constraint tests.
+    let minHold = createApplianceRuntimeState(tv, 15, 'off', { minOnSteps: 2, minOffSteps: 2 });
+    expect(
+      transitionApplianceState(minHold, 'running', {
+        timestamp: t0,
+        stepIndex: 0,
+        reason: 'manual',
+      }),
+    ).toMatchObject({ ok: false, violatedConstraint: 'MIN_OFF_TIME_ACTIVE' });
+    minHold = advanceApplianceStep(minHold, watts(0), 15, t0, 0).next;
+    minHold = advanceApplianceStep(minHold, watts(0), 15, t0, 1).next;
+
+    const startHold = transitionApplianceState(minHold, 'running', {
+      timestamp: t0,
+      stepIndex: 2,
+      reason: 'manual',
+    });
+    expect(startHold.ok).toBe(true);
+    if (!startHold.ok) throw new Error('expected ok');
+    minHold = startHold.next;
+    expect(
+      transitionApplianceState(minHold, 'off', { timestamp: t0, stepIndex: 3, reason: 'manual' }),
+    ).toMatchObject({ ok: false, violatedConstraint: 'MIN_ON_TIME_ACTIVE' });
+    minHold = advanceApplianceStep(minHold, watts(tv.rated_power_w), 15, t0, 3).next;
+    minHold = advanceApplianceStep(minHold, watts(tv.rated_power_w), 15, t0, 4).next;
+    const stopAfterHold = transitionApplianceState(minHold, 'off', {
+      timestamp: t0,
+      stepIndex: 5,
+      reason: 'manual',
+    });
+    expect(stopAfterHold.ok).toBe(true);
+    if (!stopAfterHold.ok) throw new Error('expected ok');
+    expect(
+      transitionApplianceState(stopAfterHold.next, 'running', {
+        timestamp: t0,
+        stepIndex: 6,
+        reason: 'manual',
+      }),
+    ).toMatchObject({ ok: false, violatedConstraint: 'MIN_OFF_TIME_ACTIVE' });
 
     // ApplianceModel port check (02.4).
     const model = createHouseholdApplianceModel();
@@ -315,16 +370,51 @@ describe('Phase 05 household & appliance domain (05.1–05.5, AC-23)', () => {
       violatedConstraint: 'FLEXIBLE_WINDOW_TOO_SHORT',
     });
 
+    const badScheduleFixed = applyUserHouseholdAction(preset, {
+      kind: 'edit_schedule',
+      applianceId: 'fridge',
+      window: { start: '09:00', end: '17:00' },
+      timestamp: t0,
+      stepIndex: 4,
+    });
+    expect(badScheduleFixed).toMatchObject({
+      ok: false,
+      violatedConstraint: 'NON_CONTROLLABLE_APPLIANCE',
+    });
+
+    // Immutability check: switching presets updates a new simulation without mutating prior trace.
+    const grid = createDailyStepGridForScenario(
+      baseScenario.simulation.start,
+      baseScenario.simulation.timestep_minutes,
+      24,
+    );
+    const priorTrace = simulateHouseholdLoadTrace(
+      preset,
+      grid,
+      baseScenario.site.timezone,
+      baseScenario.simulation.seed,
+    );
+    const priorSnapshot = JSON.stringify(priorTrace);
     const switchPreset = applyUserHouseholdAction(preset, {
       kind: 'apply_preset',
-      preset: 'high-flexibility',
+      preset: 'high-consumption',
       timestamp: t0,
-      stepIndex: 3,
+      stepIndex: 5,
     });
     expect(switchPreset.ok).toBe(true);
     if (switchPreset.ok) {
-      expect(switchPreset.household.preset).toBe('high-flexibility');
+      expect(switchPreset.household.preset).toBe('high-consumption');
       expect(switchPreset.event.source).toBe('user');
+      expect(JSON.stringify(priorTrace)).toBe(priorSnapshot);
+      const updatedTrace = simulateHouseholdLoadTrace(
+        switchPreset.household,
+        grid,
+        baseScenario.site.timezone,
+        baseScenario.simulation.seed,
+      );
+      expect(updatedTrace.totalHouseholdEnergyKwh).toBeGreaterThan(
+        priorTrace.totalHouseholdEnergyKwh,
+      );
     }
   });
 });

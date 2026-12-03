@@ -4,19 +4,16 @@
  * preferences, verifies 100% plan feasibility before emitting, and falls back
  * automatically to the rule-based baseline when forecasts are missing or stale.
  */
-import { resolveExclusiveBatteryPowers } from '../battery/model.ts';
 import type {
   Appliance,
   BaselinePolicy,
   SchedulerPolicy,
   TimestepMinutes,
 } from '../config/scenario.ts';
-import { parseClockMinutes } from '../household/catalogue.ts';
 import type { SimulationEventInput } from '../simulation/events.ts';
 import type { ApplianceDispatch, SchedulerObservation } from '../simulation/interfaces.ts';
 import type { Instant } from '../time/instant.ts';
 import type { Step } from '../time/timeline.ts';
-import { zonedParts } from '../time/zone.ts';
 import { intervalWattHours, watts, type Watts } from '../units/energy.ts';
 import { stateOfCharge, type StateOfCharge } from '../units/state-of-charge.ts';
 import {
@@ -26,6 +23,16 @@ import {
   type BaselineStepDecision,
 } from './baseline.ts';
 import { createDecisionExplanation, type DecisionExplanation } from './explanations.ts';
+import {
+  collectFlexibleCandidateBlocks,
+  simulateCandidateHorizon,
+  type ForecastHorizonStep,
+  type HorizonCheckResult,
+  type HorizonSimInput,
+  type ScheduleConstraintViolation,
+} from './horizon-core.ts';
+
+export type { ForecastHorizonStep, ScheduleConstraintViolation };
 
 export interface SchedulerObjectiveSpec {
   readonly hardConstraints: readonly string[];
@@ -69,15 +76,6 @@ export const SCHEDULER_OBJECTIVE_SPEC: SchedulerObjectiveSpec = {
   ],
 };
 
-export interface ForecastHorizonStep {
-  readonly step: Step;
-  readonly expectedPvAcWatts: Watts;
-  readonly baseLoadWatts: Watts;
-  readonly gridAvailable: boolean;
-  readonly importPriceTndPerKwh: number | null;
-  readonly stale?: boolean;
-}
-
 export interface FlexibleTaskPlacement {
   readonly applianceId: string;
   readonly startStepIndex: number;
@@ -106,13 +104,7 @@ export interface SchedulePlan {
   readonly objectiveScore: number;
 }
 
-export type ScheduleConstraintViolation =
-  | 'FORECAST_UNAVAILABLE'
-  | 'INVALID_HORIZON'
-  | 'DEADLINE_WINDOW_TOO_SHORT'
-  | 'NON_INTERRUPTIBLE_BLOCK_UNAVAILABLE'
-  | 'CAPACITY_OR_RESERVE_SOC_LIMIT'
-  | 'INVERTER_OR_GRID_LIMIT';
+export type SchedulePlanInput = HorizonSimInput;
 
 export type ScheduleResult =
   | {
@@ -136,173 +128,6 @@ export type ScheduleResult =
       readonly entityId: string;
       readonly reason: string;
     };
-
-export interface SchedulePlanInput {
-  readonly siteTimezone: string;
-  readonly timestepMinutes: TimestepMinutes;
-  readonly initialSoc: StateOfCharge;
-  readonly policy: SchedulerPolicy;
-  readonly baselinePolicy: BaselinePolicy;
-  readonly limits: BaselineHardwareLimits;
-  readonly inverterRatedAcWatts: Watts;
-  readonly batteryRoundTripEfficiency: number;
-  readonly appliances: readonly Appliance[];
-  readonly baseRequestedPowerByStepW: readonly Readonly<Record<string, number>>[];
-  readonly forecast: readonly ForecastHorizonStep[] | null;
-  readonly forecastUnavailableReason?: 'forecast_missing' | 'forecast_stale' | 'forecast_invalid';
-  readonly reserveUncertaintyMarginKwh?: number;
-  readonly allowBaselineFallback?: boolean;
-}
-
-interface HorizonCheckResult {
-  readonly feasible: boolean;
-  readonly violatedConstraint?: ScheduleConstraintViolation;
-  readonly reason?: string;
-  readonly socTrace: StateOfCharge[];
-  readonly chargeTraceW: Watts[];
-  readonly dischargeTraceW: Watts[];
-  readonly score: number;
-}
-
-function localMinuteSerial(instant: Instant, timezone: string): number {
-  const local = zonedParts(instant, timezone);
-  return Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute) / 60_000;
-}
-
-function stepFitsWindow(
-  step: Step,
-  window: { readonly start: string; readonly end: string },
-  timezone: string,
-): boolean {
-  const startMinute = parseClockMinutes(window.start);
-  const endMinute = parseClockMinutes(window.end);
-  if (startMinute === endMinute) return true;
-
-  const stepStart = localMinuteSerial(step.start, timezone);
-  const stepEnd = localMinuteSerial(step.end, timezone);
-  const windowDuration =
-    endMinute > startMinute ? endMinute - startMinute : 1440 - startMinute + endMinute;
-  const localDayStart = Math.floor(stepStart / 1440) * 1440;
-
-  for (const dayOffset of [-1, 0]) {
-    const windowStart = localDayStart + dayOffset * 1440 + startMinute;
-    const windowEnd = windowStart + windowDuration;
-    if (stepStart >= windowStart && stepEnd <= windowEnd) return true;
-  }
-  return false;
-}
-
-function simulateCandidateHorizon(
-  input: SchedulePlanInput,
-  forecast: readonly ForecastHorizonStep[],
-  addedFlexPowerByStepW: readonly number[],
-  reserveFloorSoc: StateOfCharge,
-): HorizonCheckResult {
-  const n = forecast.length;
-  const effSqrt = Math.sqrt(input.batteryRoundTripEfficiency);
-  let soc = input.initialSoc;
-  const socTrace: StateOfCharge[] = [];
-  const chargeTraceW: Watts[] = [];
-  const dischargeTraceW: Watts[] = [];
-  let totalScore = 0;
-
-  for (let i = 0; i < n; i += 1) {
-    const f = forecast[i]!;
-    const dtMin = f.step.durationMinutes;
-    const totalLoadW = f.baseLoadWatts + (addedFlexPowerByStepW[i] ?? 0);
-    const pvAcW = f.expectedPvAcWatts;
-    const netW = totalLoadW - pvAcW;
-
-    const chargeHeadroomW =
-      (Math.max(0, input.limits.maxSoc - soc) * input.limits.usableCapacityKwh * 1000 * 60) /
-      (dtMin * effSqrt);
-    const dischargeHeadroomW =
-      (Math.max(0, soc - reserveFloorSoc) * input.limits.usableCapacityKwh * 1000 * 60 * effSqrt) /
-      dtMin;
-
-    let rawChargeW = 0;
-    let rawDischargeW = 0;
-    let gridImportW = 0;
-
-    if (netW < 0) {
-      rawChargeW = Math.min(-netW, input.limits.maxChargeWatts, chargeHeadroomW);
-    } else if (netW > 0) {
-      const inverterDischargeCapW = Math.max(0, input.inverterRatedAcWatts - pvAcW);
-      rawDischargeW = Math.min(
-        netW,
-        input.limits.maxDischargeWatts,
-        dischargeHeadroomW,
-        inverterDischargeCapW,
-      );
-      const residualAfterBattW = netW - rawDischargeW;
-      const importCapW = f.gridAvailable ? input.limits.importLimitWatts : 0;
-      if (residualAfterBattW > importCapW + 1e-6) {
-        return {
-          feasible: false,
-          violatedConstraint: !f.gridAvailable
-            ? 'CAPACITY_OR_RESERVE_SOC_LIMIT'
-            : 'INVERTER_OR_GRID_LIMIT',
-          reason: `Step ${i} demand ${Math.round(totalLoadW)} W exceeds PV (${Math.round(pvAcW)} W) + battery above reserve + grid import (${Math.round(importCapW)} W).`,
-          socTrace,
-          chargeTraceW,
-          dischargeTraceW,
-          score: -Infinity,
-        };
-      }
-      gridImportW = residualAfterBattW;
-    }
-
-    const exclusive = resolveExclusiveBatteryPowers(
-      rawChargeW > 0 ? rawChargeW : rawDischargeW > 0 ? -rawDischargeW : 0,
-    );
-    const chargeDeltaSoc =
-      input.limits.usableCapacityKwh > 0
-        ? (intervalWattHours(exclusive.requestedChargePower, dtMin) * effSqrt) /
-          (input.limits.usableCapacityKwh * 1000)
-        : 0;
-    const dischargeDeltaSoc =
-      input.limits.usableCapacityKwh > 0
-        ? intervalWattHours(exclusive.requestedDischargePower, dtMin) /
-          (effSqrt * input.limits.usableCapacityKwh * 1000)
-        : 0;
-
-    const nextSocRaw = soc + chargeDeltaSoc - dischargeDeltaSoc;
-    if (nextSocRaw < reserveFloorSoc - 1e-9 || nextSocRaw > input.limits.maxSoc + 1e-9) {
-      return {
-        feasible: false,
-        violatedConstraint: 'CAPACITY_OR_RESERVE_SOC_LIMIT',
-        reason: `Step ${i} projected SOC ${nextSocRaw.toFixed(3)} breaches reserve floor ${reserveFloorSoc.toFixed(3)}.`,
-        socTrace,
-        chargeTraceW,
-        dischargeTraceW,
-        score: -Infinity,
-      };
-    }
-
-    soc = stateOfCharge(Math.min(input.limits.maxSoc, Math.max(input.limits.minSoc, nextSocRaw)));
-    socTrace.push(soc);
-    chargeTraceW.push(exclusive.requestedChargePower);
-    dischargeTraceW.push(exclusive.requestedDischargePower);
-
-    // Weighted objective: favor PV self-consumption, lower import cost, lower battery wear.
-    const pvUsedKwh = intervalWattHours(watts(Math.min(pvAcW, totalLoadW)), dtMin) / 1000;
-    const importKwh = intervalWattHours(watts(gridImportW), dtMin) / 1000;
-    const battThroughputKwh =
-      (intervalWattHours(exclusive.requestedChargePower, dtMin) +
-        intervalWattHours(exclusive.requestedDischargePower, dtMin)) /
-      1000;
-    const price = f.importPriceTndPerKwh ?? 0.25;
-    totalScore += 1.0 * pvUsedKwh - 0.5 * importKwh * price - 0.2 * battThroughputKwh;
-  }
-
-  return {
-    feasible: true,
-    socTrace,
-    chargeTraceW,
-    dischargeTraceW,
-    score: totalScore,
-  };
-}
 
 function runBaselineFallback(
   input: SchedulePlanInput,
@@ -493,8 +318,8 @@ export function planHorizonSchedule(input: SchedulePlanInput): ScheduleResult {
   );
 
   // Verify base load feasibility first.
-  const addedFlexW = new Array<number>(n).fill(0);
-  const baseCheck = simulateCandidateHorizon(input, forecast, addedFlexW, reserveFloorSoc);
+  const baseFlexW = new Array<number>(n).fill(0);
+  const baseCheck = simulateCandidateHorizon(input, forecast, baseFlexW, reserveFloorSoc);
   if (!baseCheck.feasible) {
     return {
       ok: false,
@@ -505,86 +330,37 @@ export function planHorizonSchedule(input: SchedulePlanInput): ScheduleResult {
     };
   }
 
-  const flexibleJobs = input.appliances
-    .filter((app) => app.profile === 'flexible_window' && app.flexibility !== undefined)
-    .sort((a, b) => b.rated_power_w - a.rated_power_w || a.id.localeCompare(b.id));
+  const collected = collectFlexibleCandidateBlocks(
+    input.appliances,
+    forecast,
+    input.timestepMinutes,
+    input.siteTimezone,
+    baseFlexW,
+  );
+  if (!collected.ok) {
+    return {
+      ok: false,
+      fallbackTriggered: false,
+      violatedConstraint: collected.violatedConstraint,
+      entityId: collected.entityId,
+      reason: collected.reason,
+    };
+  }
 
+  const addedFlexW = new Array<number>(n).fill(0);
   const placements: FlexibleTaskPlacement[] = [];
   const explanations: DecisionExplanation[] = [];
   const events: SimulationEventInput[] = [];
   let seq = 0;
 
-  for (const job of flexibleJobs) {
+  for (const entry of collected.jobs) {
+    const job = entry.job;
     const flex = job.flexibility!;
-    const window = { start: flex.earliest, end: flex.latest };
-    const durationSteps = Math.max(1, Math.ceil(flex.duration_minutes / input.timestepMinutes));
-    const eligibleIndices: number[] = [];
-    for (let i = 0; i < n; i += 1) {
-      if (stepFitsWindow(forecast[i]!.step, window, input.siteTimezone)) {
-        eligibleIndices.push(i);
-      }
-    }
+    const durationSteps = entry.durationSteps;
+    const eligibleIndices = entry.eligibleIndices;
+    const candidateBlocks = entry.candidateBlocks;
 
-    if (eligibleIndices.length < durationSteps) {
-      return {
-        ok: false,
-        fallbackTriggered: false,
-        violatedConstraint: 'DEADLINE_WINDOW_TOO_SHORT',
-        entityId: `appliance:${job.id}`,
-        reason: `Flexible job "${job.id}" needs ${durationSteps} steps within ${flex.earliest}–${flex.latest}, only ${eligibleIndices.length} steps fall in horizon.`,
-      };
-    }
-
-    const candidateBlocks: number[][] = [];
-    if (flex.non_interruptible) {
-      for (let idx = 0; idx <= eligibleIndices.length - durationSteps; idx += 1) {
-        const block = eligibleIndices.slice(idx, idx + durationSteps);
-        let contiguous = true;
-        for (let k = 1; k < block.length; k += 1) {
-          if (block[k]! !== block[k - 1]! + 1) {
-            contiguous = false;
-            break;
-          }
-        }
-        if (
-          contiguous &&
-          block.length > 0 &&
-          stepFitsWindow(
-            {
-              ...forecast[block[0]!]!.step,
-              end: forecast[block[block.length - 1]!]!.step.end,
-            },
-            window,
-            input.siteTimezone,
-          )
-        ) {
-          candidateBlocks.push(block);
-        }
-      }
-      if (candidateBlocks.length === 0) {
-        return {
-          ok: false,
-          fallbackTriggered: false,
-          violatedConstraint: 'NON_INTERRUPTIBLE_BLOCK_UNAVAILABLE',
-          entityId: `appliance:${job.id}`,
-          reason: `No contiguous ${durationSteps}-step block inside ${flex.earliest}–${flex.latest} for non-interruptible job "${job.id}".`,
-        };
-      }
-    } else {
-      // Interruptible: rank eligible steps by PV surplus - tariff price, then build candidate windows.
-      const ranked = [...eligibleIndices].sort((a, b) => {
-        const surplusA =
-          forecast[a]!.expectedPvAcWatts - (forecast[a]!.baseLoadWatts + addedFlexW[a]!);
-        const surplusB =
-          forecast[b]!.expectedPvAcWatts - (forecast[b]!.baseLoadWatts + addedFlexW[b]!);
-        return surplusB - surplusA || a - b;
-      });
-      candidateBlocks.push(ranked.slice(0, durationSteps).sort((a, b) => a - b));
-      // Also include earliest contiguous window as an alternative fallback candidate.
-      candidateBlocks.push(eligibleIndices.slice(0, durationSteps));
-    }
-
-    let bestBlock: number[] | null = null;
+    let bestBlock: readonly number[] | null = null;
     let bestResult: HorizonCheckResult | null = null;
     let bestScore = -Infinity;
     let lastRejectedReason = 'Capacity or reserve SOC constraint exceeded';

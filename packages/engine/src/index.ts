@@ -301,6 +301,7 @@ export type {
 } from './ems/explanations.ts';
 export {
   BASELINE_DECISION_TABLE,
+  buildHilTierCommandFromBaseline,
   createBaselineScheduler,
   evaluateBaselineStep,
 } from './ems/baseline.ts';
@@ -323,6 +324,13 @@ export type {
   ScheduleResult,
   SchedulerObjectiveSpec,
 } from './ems/scheduler.ts';
+export { solvePerfectForesightOracle } from './ems/oracle.ts';
+export type {
+  OracleSolverStatus,
+  OracleSolverSummary,
+  PerfectForesightOracleInput,
+  PerfectForesightOracleResult,
+} from './ems/oracle.ts';
 export {
   computeComparisonInputManifestHash,
   formatComparisonCsv,

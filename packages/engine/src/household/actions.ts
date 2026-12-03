@@ -186,6 +186,14 @@ export function applyUserHouseholdAction(
   }
 
   if (action.kind === 'edit_schedule') {
+    if (!target.controllable) {
+      return {
+        ok: false,
+        household,
+        violatedConstraint: 'NON_CONTROLLABLE_APPLIANCE',
+        reason: `Appliance "${target.id}" is non-controllable and cannot have its schedule window rewritten.`,
+      };
+    }
     try {
       const startMinute = parseClockMinutes(action.window.start);
       const endMinute = parseClockMinutes(action.window.end);

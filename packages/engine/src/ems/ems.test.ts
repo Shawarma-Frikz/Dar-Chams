@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BASELINE_DECISION_TABLE,
   SCHEDULER_OBJECTIVE_SPEC,
+  buildHilTierCommandFromBaseline,
   createBaselineScheduler,
   createDailyStepGridForScenario,
   createHouseholdPreset,
@@ -16,6 +17,7 @@ import {
   parseInstant,
   planHorizonSchedule,
   runPairedPolicyComparison,
+  solvePerfectForesightOracle,
   stateOfCharge,
   stepAt,
   simulateHouseholdLoadTrace,
@@ -149,6 +151,26 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
     expect(d1.shedApplianceIds).toEqual(['washer', 'tv']);
     expect(d1.hilTiers.tier1CriticalActive).toBe(true);
     expect(d1.hilTiers.tier3DiscretionaryActive).toBe(false);
+    expect(
+      d1.shedEvents.filter((ev) => ev.kind === 'appliance-stopped').map((ev) => ev.entityId),
+    ).toEqual(['appliance:washer', 'appliance:tv']);
+    const hilCmd = buildHilTierCommandFromBaseline(d1, {
+      tiltDeg: 35,
+      stowed: false,
+      enable: true,
+      issuedMs: 1234,
+    });
+    expect(hilCmd).toEqual({
+      schema_version: '0.1.0',
+      issued_ms: 1234,
+      enable: true,
+      low_voltage_only: true,
+      tilt_deg: 35,
+      stow: false,
+      tier1: true,
+      tier2: true,
+      tier3: false,
+    });
 
     // Step 2: SOC 0.19 with only 100 W PV (< 200 W critical!) -> sheds important too & logs explicit unmetCriticalDemandWatts!
     const d2 = evaluateBaselineStep({
@@ -169,6 +191,24 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
     shedState = d2.nextShedState;
     expect(d2.shedApplianceIds).toEqual(['lights', 'washer', 'tv']);
     expect(d2.unmetCriticalDemandWatts).toBe(100);
+    expect(
+      buildHilTierCommandFromBaseline(d2, {
+        tiltDeg: 10,
+        stowed: true,
+        enable: false,
+        issuedMs: 2234,
+      }),
+    ).toEqual({
+      schema_version: '0.1.0',
+      issued_ms: 2234,
+      enable: false,
+      low_voltage_only: true,
+      tilt_deg: 10,
+      stow: true,
+      tier1: true,
+      tier2: false,
+      tier3: false,
+    });
 
     // Step 3: SOC rises to 0.22 (> 0.20 reserve, < 0.25 hysteresis restore!) -> MUST stay shed!
     const d3 = evaluateBaselineStep({
@@ -210,6 +250,9 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
     expect(d4.hilTiers.tier1CriticalActive).toBe(true);
     expect(d4.hilTiers.tier2FlexibleActive).toBe(true);
     expect(d4.hilTiers.tier3DiscretionaryActive).toBe(true);
+    expect(
+      d4.shedEvents.filter((ev) => ev.kind === 'appliance-started').map((ev) => ev.entityId),
+    ).toEqual(['appliance:lights', 'appliance:washer', 'appliance:tv']);
 
     // AC-04 Scheduler port conformance check.
     const sched = createBaselineScheduler({ baselinePolicy: policy, limits });
@@ -467,6 +510,8 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
         expect(res.oracle.maxStepBalanceResidualWh).toBeLessThanOrEqual(1e-6);
         expect(res.baseline.importCostTnd).toBeNull();
         expect(res.scheduler.importCostTnd).toBeNull();
+        expect(res.oracleSolver.algorithm).toBe('branch-and-bound-joint-horizon-v1');
+        expect(['proven_optimal', 'budget_bounded']).toContain(res.oracleSolver.status);
         expect(res.schedulerVsOraclePct).toBeGreaterThan(0);
         expect(res.schedulerVsOraclePct).toBeLessThanOrEqual(100);
         const knownEntities = new Set([
@@ -568,9 +613,8 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
       householdLoadTrace: manifestLoad,
     });
     expect(underForecastRun.inputManifestHash).not.toBe(perfectForecastRun.inputManifestHash);
-    expect(['perfect-foresight', 'baseline', 'scheduler']).toContain(
-      underForecastRun.oracleCandidate,
-    );
+    expect(underForecastRun.oracleSolver.algorithm).toBe('branch-and-bound-joint-horizon-v1');
+    expect(['proven_optimal', 'budget_bounded']).toContain(underForecastRun.oracleSolver.status);
     expect(underForecastRun.oracle.selfConsumptionPct).toBeGreaterThanOrEqual(
       underForecastRun.scheduler.selfConsumptionPct,
     );
@@ -608,5 +652,112 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
     // Quick unit import sanity for kilowatts helper.
     expect(wattsFromKilowatts(kilowatts(3))).toBe(3000);
     expect(parseInstant('2026-06-21T00:00:00+01:00')).toBeGreaterThan(0);
+  });
+
+  it('proves joint branch-and-bound oracle solves coupled contention where greedy sequential planning fails (AC-11)', () => {
+    const grid = createDailyStepGridForScenario('2026-06-21T12:00:00+01:00', 15, 1);
+    // Two flexible jobs sharing an inverter cap of 2500 W across steps 0 (12:00) and 1 (12:15):
+    // job_a can run in 12:00..12:30 (prefers 12:00 slightly higher PV), job_b is restricted to 12:00..12:15.
+    const jobA: Appliance = {
+      id: 'job_a',
+      name: 'Job A',
+      room: 'kitchen',
+      priority: 'flexible',
+      rated_power_w: watts(1600),
+      controllable: true,
+      profile: 'flexible_window',
+      flexibility: {
+        earliest: '12:00',
+        latest: '12:30',
+        duration_minutes: 15,
+        non_interruptible: true,
+      },
+    };
+    const jobB: Appliance = {
+      id: 'job_b',
+      name: 'Job B',
+      room: 'utility',
+      priority: 'flexible',
+      rated_power_w: watts(1600),
+      controllable: true,
+      profile: 'flexible_window',
+      flexibility: {
+        earliest: '12:00',
+        latest: '12:15',
+        duration_minutes: 15,
+        non_interruptible: true,
+      },
+    };
+    const horizon: ForecastHorizonStep[] = [
+      {
+        step: stepAt(grid, 0),
+        expectedPvAcWatts: watts(2000),
+        baseLoadWatts: watts(0),
+        gridAvailable: false,
+        importPriceTndPerKwh: null,
+      },
+      {
+        step: stepAt(grid, 1),
+        expectedPvAcWatts: watts(1800),
+        baseLoadWatts: watts(0),
+        gridAvailable: false,
+        importPriceTndPerKwh: null,
+      },
+    ];
+    const commonLimits = {
+      usableCapacityKwh: 5,
+      minSoc: stateOfCharge(0.15),
+      maxSoc: stateOfCharge(0.95),
+      maxChargeWatts: watts(2500),
+      maxDischargeWatts: watts(2500),
+      importLimitWatts: watts(0),
+      exportLimitWatts: watts(0),
+    };
+    const baselinePolicy = {
+      reserve_soc: 0.2,
+      shed_order: ['discretionary', 'flexible', 'important', 'critical'] as const,
+      hysteresis_soc: 0.05,
+    };
+    const greedyResult = planHorizonSchedule({
+      siteTimezone: 'Africa/Tunis',
+      timestepMinutes: 15,
+      initialSoc: stateOfCharge(0.8),
+      policy: { reserve_soc: 0.2, horizon_hours: 1, forecast_fallback: 'baseline' },
+      baselinePolicy,
+      limits: commonLimits,
+      inverterRatedAcWatts: watts(2500),
+      batteryRoundTripEfficiency: 0.9,
+      appliances: [jobA, jobB],
+      baseRequestedPowerByStepW: [{}, {}],
+      forecast: horizon,
+      allowBaselineFallback: false,
+    });
+    expect(greedyResult.ok).toBe(false);
+
+    const oracleResult = solvePerfectForesightOracle({
+      siteTimezone: 'Africa/Tunis',
+      timestepMinutes: 15,
+      initialSoc: stateOfCharge(0.8),
+      policy: { reserve_soc: 0.2, horizon_hours: 1, forecast_fallback: 'baseline' },
+      baselinePolicy,
+      limits: commonLimits,
+      inverterRatedAcWatts: watts(2500),
+      batteryRoundTripEfficiency: 0.9,
+      appliances: [jobA, jobB],
+      baseRequestedPowerByStepW: [{}, {}],
+      realizedHorizon: horizon,
+    });
+    expect(oracleResult.ok).toBe(true);
+    if (oracleResult.ok) {
+      expect(oracleResult.solver.status).toBe('proven_optimal');
+      const byId = Object.fromEntries(
+        oracleResult.placements.map((placement) => [
+          placement.applianceId,
+          placement.startStepIndex,
+        ]),
+      );
+      expect(byId.job_b).toBe(0);
+      expect(byId.job_a).toBe(1);
+    }
   });
 });

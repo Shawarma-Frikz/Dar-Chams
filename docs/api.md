@@ -303,11 +303,12 @@ with the engine and not only with the application.
 | `DecisionForecastSnapshot` | type | Observation-only (`AC-04`) PV/load/SOC/grid/tariff snapshot captured on a decision |
 | `BASELINE_DECISION_TABLE` | const | Documented condition-action-reason table for baseline dispatch (`FR-EMS-01`) |
 | `createBaselineScheduler` | function | Wraps `evaluateBaselineStep` into the `Scheduler` port (`AC-04`) |
-| `evaluateBaselineStep` | function | Deterministic baseline dispatch, priority load shedding with hysteresis (`AC-24`), critical unmet demand and `FR-EMS-07` surplus allocation |
+| `evaluateBaselineStep` | function | Deterministic baseline dispatch, priority load shedding with hysteresis (`AC-24`), unmet critical demand, `shedEvents` and `FR-EMS-07` surplus allocation |
+| `buildHilTierCommandFromBaseline` | function | Emits a strictly bounded `<= 5V` `WokwiDownlinkCommand` carrying the step's Tier 1–3 indicator state (`06.3`, `CON-15`, `FR-EMB-08`) |
 | `BaselineDecisionRow` | type | Single row of `BASELINE_DECISION_TABLE` |
 | `BaselineHardwareLimits` | type | Battery SOC/power bounds and grid import/export watt limits |
 | `BaselineShedState` | type | Hysteresis memory tracking currently suppressed priority classes |
-| `BaselineStepDecision` | type | Step dispatch, shedding result, HIL tiers, exclusive battery request, surplus allocation and explanation |
+| `BaselineStepDecision` | type | Step dispatch, shedding result, `shedEvents`, HIL tiers, exclusive battery request, surplus allocation and explanation |
 | `BaselineStepInput` | type | Observation-bounded inputs for one baseline evaluation step |
 | `BaselineSurplusAllocation` | type | Allocation of surplus PV across charge, export and curtailment with residual `Wh` check |
 | `SCHEDULER_OBJECTIVE_SPEC` | const | Explicit hard constraints and weighted objective preferences (`FR-EMS-03`) |
@@ -320,12 +321,17 @@ with the engine and not only with the application.
 | `SchedulePlanStep` | type | Single-step planned dispatch, battery request and projected SOC |
 | `ScheduleResult` | type | Feasible plan, automatic baseline fallback (`AC-12`), or constraint-violation rejection (`AC-25`) |
 | `SchedulerObjectiveSpec` | type | Hard constraints list and weighted optimization preference weights (`FR-EMS-03`) |
-| `computeComparisonInputManifestHash` | function | Computes a stable FNV-1a hash over the full scenario, realized and forecast weather frames, household load trace, horizon and forecast fault (`FR-EMS-09`) |
+| `solvePerfectForesightOracle` | function | Solves the joint realized-horizon scheduling problem via depth-first branch-and-bound (`branch-and-bound-joint-horizon-v1`) with optimistic pruning (`AC-11`) |
+| `OracleSolverStatus` | type | `'proven_optimal'`, `'budget_bounded'`, or `'infeasible'` termination status of the oracle solver |
+| `OracleSolverSummary` | type | Solver metadata (`algorithm`, `status`, explored/pruned nodes, budget, objective score, PV self-consumption kWh) |
+| `PerfectForesightOracleInput` | type | Realized-trajectory inputs and optional node budget for `solvePerfectForesightOracle` |
+| `PerfectForesightOracleResult` | type | Joint oracle placements, step plan and explanations with `OracleSolverSummary`, or explicit infeasibility |
+| `computeComparisonInputManifestHash` | function | Computes a deterministic non-cryptographic 64-bit FNV-1a checksum over the full scenario, realized/forecast weather frames, load trace, horizon and fault (`FR-EMS-09`) |
 | `formatComparisonCsv` | function | Renders paired comparison results (`AC-10`, `AC-11`) into CSV rows |
-| `runPairedPolicyComparison` | function | Executes baseline and scheduler against identical hashed inputs; uses realized weather for a perfect-foresight candidate and reports the best observed self-consumption across all three (`AC-09`–`AC-12`) |
+| `runPairedPolicyComparison` | function | Executes baseline, forecast scheduler (`forecastWeatherFrames` / fallback) and joint branch-and-bound oracle (`solvePerfectForesightOracle` over realized weather) on shared manifest inputs (`AC-09`–`AC-12`) |
 | `ComparisonInputManifestInput` | type | Complete canonical inputs shared by a paired comparison: scenario, realized/forecast weather, load trace and horizon |
 | `PairedComparisonInput` | type | Scenario, horizon, optional realized and forecast weather, seeded load trace, forecast fault and manifest identity check |
-| `PairedComparisonResult` | type | Paired metrics, complete-input hash, selected oracle candidate, oracle percentage scores, events and explanations |
+| `PairedComparisonResult` | type | Paired metrics, complete-input FNV-1a checksum, `oracleSolver` summary, oracle percentage scores, events and explanations |
 | `PolicyRunMetrics` | type | `AC-10` completeness metrics (`criticalLoadUptimePct`, `unmetDemandKwh`, `curtailmentKwh`, `selfConsumptionPct`, `importCostTnd`, throughput, disruption, ledger residual) |
 <!-- engine-exports:end -->
 

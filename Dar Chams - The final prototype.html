@@ -212,7 +212,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-05">
       <div class="phase-head">
         <div class="phase-no">05</div>
-        <div><p class="eyebrow">PHASE 05 · Week 9 · ENGINE IMPLEMENTATION PRESENT (05.1–05.5) · AC-23 SIGN-OFF PENDING</p><h2>Residential household &amp; appliance model</h2><p class="phase-desc">Replace the slice's dummy loads with a configurable virtual home, room map, appliance state machines, and priority classes.</p></div>
+        <div><p class="eyebrow">PHASE 05 · Week 9 · ENGINE VERIFIED (05.1–05.5) · AC-23 MET · TWIN/UI WIRING OPEN</p><h2>Residential household &amp; appliance model</h2><p class="phase-desc">The engine provides household/room/appliance bindings, load traces, state machines, tiers, presets, and user-action APIs. The owner reports manual verification on 2026-12-03; shared household controls and bindings are not yet wired into the application/twin UI.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Household profile, appliance catalogue, per-appliance load traces</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -227,7 +227,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-06">
       <div class="phase-head">
         <div class="phase-no">06</div>
-        <div><p class="eyebrow">PHASE 06 · Weeks 10–11 · ENGINE IMPLEMENTATION VERIFIED (06.1–06.5) · AC-09–12 / AC-24–26 SIGN-OFF PENDING</p><h2>Energy management, load shedding &amp; optimization</h2><p class="phase-desc">Compares a transparent rule-based baseline, a forecast-aware scheduler, and a joint branch-and-bound perfect-foresight oracle (`solvePerfectForesightOracle`) with explainable decisions. UI timeline inspection (Phase 09 / AC-26), live Wokwi Tier 3 parity (06.3), and owner checklist sign-off remain pending.</p></div>
+        <div><p class="eyebrow">PHASE 06 · Weeks 10–11 · ENGINE VERIFIED · AC-09/10/12/24/25 MET · AC-11/26 OPEN</p><h2>Energy management, load shedding &amp; optimization</h2><p class="phase-desc">The engine compares a deterministic baseline and forecast-aware scheduler with a branch-and-bound oracle. The owner reports manual Wokwi/application verification on 2026-12-03. AC-11 remains pending because the oracle proves optimality only over generated schedule candidates, not the complete feasible dispatch domain. Phase 09 timeline inspection (AC-26) and application/HIL wiring remain future integration work; Phase 07 engine work can proceed with these gates tracked.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Baseline controller, optimizer, load-shedding engine, decision explanations</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>
@@ -242,7 +242,7 @@ ESP32 Bench (&lt;= 5V Low-Voltage, CON-15) ──MQTT──▶ Mosquitto (LAN, l
     <section class="phase-section" id="phase-07">
       <div class="phase-head">
         <div class="phase-no">07</div>
-        <div><p class="eyebrow">PHASE 07 · Weeks 12–13</p><h2>Live weather, forecasting, fault diagnostics &amp; ML</h2><p class="phase-desc">Plug in the live Open-Meteo weather adapter, introduce ONNX ML models only after deterministic baselines work, expose model health, and build "what went wrong" fault diagnostics.</p></div>
+        <div><p class="eyebrow">PHASE 07 · Weeks 12–13 · IMPLEMENTATION VERIFIED (07.1–07.5) · AC-07 / AC-08 SIGN-OFF PENDING</p><h2>Live weather, forecasting, fault diagnostics &amp; ML</h2><p class="phase-desc">Live Open-Meteo adapter with persistent IndexedDB snapshot cache, causal naïve baselines, SHA-256 verified <code>onnxruntime-web</code> PV/load models (<code>models/registry.json</code>, model cards), read-only drift/health telemetry, and clear-sky vs. actual fault diagnostics on <code>/forecasts</code> and <code>/analytics</code>.</p></div>
       </div>
       <div class="deliverable"><span>PHASE OUTPUT</span><strong>Open-Meteo adapter, ONNX forecast models, model-health telemetry, fault-attribution engine, model cards</strong></div>
       <div class="table-wrap"><table class="tasks"><thead><tr><th>ID</th><th>Task &amp; implementation actions</th><th>Acceptance condition</th></tr></thead><tbody>

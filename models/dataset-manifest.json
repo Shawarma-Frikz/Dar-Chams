@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "datasetId": "phase07-synthetic-tunis-v1",
+  "generatorVersion": "dar-chams-ml-dataset-v1.0.0",
+  "created": "2026-12-03",
+  "provenance": "S",
+  "synthetic": true,
+  "measurementClaim": false,
+  "syntheticDataProportion": 1,
+  "scenarios": ["tunis-typical-v1"],
+  "seed": 20260701,
+  "featureSchemaVersion": "pv-features-v1+load-features-v1",
+  "pvFeatureNames": [
+    "horizon_hours",
+    "solar_elevation_deg",
+    "sin_solar_elevation",
+    "forecast_ghi_wm2",
+    "forecast_dni_wm2",
+    "forecast_dhi_wm2",
+    "forecast_temp_c",
+    "clear_sky_ghi_wm2",
+    "installed_dc_kwp",
+    "pv_lag0_w",
+    "pv_lag1h_w",
+    "hour_sin",
+    "hour_cos"
+  ],
+  "loadFeatureNames": [
+    "horizon_hours",
+    "hour_sin",
+    "hour_cos",
+    "is_weekend",
+    "forecast_temp_c",
+    "load_lag0_w",
+    "load_lag1h_w",
+    "load_lag24h_w",
+    "load_same_hour_hist_mean_w",
+    "daily_mean_load_w"
+  ],
+  "splitBoundaries": {
+    "trainRows": 14496,
+    "validationRows": 4824,
+    "testRows": 4872,
+    "trainEndInstant": "2026-01-28T02:00:00.000Z",
+    "validationEndInstant": "2026-02-05T11:00:00.000Z",
+    "testStartInstant": "2026-02-05T12:00:00.000Z",
+    "testEndInstant": "2026-02-13T22:00:00.000Z"
+  },
+  "totalRows": 24192,
+  "datasetSha256": "aadc7720180a45f66b2ee659e333e236d0ee36c6fab72e27c56b9ab29414566a"
+}

@@ -25,6 +25,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/sync-onnxruntime-assets.mjs",
     "build": "next build",
     "preview": "node scripts/serve-static.mjs",
     "lint": "eslint .",
@@ -53,6 +54,7 @@
     "@react-three/fiber": "9.8.2",
     "mqtt": "5.17.0",
     "next": "16.4.6",
+    "onnxruntime-web": "1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",

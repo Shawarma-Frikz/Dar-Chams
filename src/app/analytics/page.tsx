@@ -1,38 +1,47 @@
 import type { Metadata } from 'next';
-import { PlannedScreen } from '@/components/planned-screen';
+import { PageIntro } from '@/components/page-intro';
+import { Phase07AnalyticsPanel } from '@/components/phase07-analytics-panel';
+import { PlannedItems } from '@/components/planned-items';
+import { VALIDATED_SCENARIOS } from '@/lib/scenarios-loader';
 
 export const metadata: Metadata = {
   title: 'Analytics',
 };
 
+const ANALYTICS_NOTES = [
+  {
+    title: 'What-went-wrong attribution (07.5)',
+    detail:
+      'Compares clear-sky and modeled AC production against realized generation to attribute exact kWh lost across cloud cover, soiling, shading, thermal derating, clipping, and tracker stow.',
+    refs: ['FR-ANM-03', 'FR-PV-10'],
+  },
+  {
+    title: 'Observable anomaly detection (AC-08)',
+    detail:
+      'Flags persistent PV underproduction, abnormal load spikes, SOC inconsistencies, and calm-day tracker faults strictly from observable streams with explicit false-positive caveats.',
+    refs: ['FR-ANM-01', 'FR-ANM-02', 'FR-SIM-08'],
+  },
+  {
+    title: 'Paired policy benchmarks',
+    detail:
+      'Runs baseline, forecast-aware scheduler, and branch-and-bound oracle on identical FNV-1a checksummed inputs while keeping unverified tariffs disabled.',
+    refs: ['FR-EMS-09', 'FR-EMS-11'],
+  },
+];
+
 export default function AnalyticsPage() {
   return (
-    <PlannedScreen
-      eyebrow="Evaluation"
-      title="Analytics"
-      lede="The comparison the project exists to make: baseline and scheduler on identical inputs, a perfect-foresight upper bound, and anomaly records with their evidence attached."
-      phase="Phase 07"
-      refs={['FR-EMS-09', 'FR-EMS-11', 'FR-ANM-03']}
-      items={[
-        {
-          title: 'Paired runs',
-          detail:
-            'Baseline and scheduler share the scenario, weather, load trace, initial SOC and seed. The runner refuses mismatched inputs instead of producing an unpaired number.',
-          refs: ['FR-EMS-09', 'DEC-013'],
-        },
-        {
-          title: 'Upper bound',
-          detail:
-            'A perfect-foresight oracle runs the same scenarios, so any reported gain is measured against a reachable limit rather than against nothing.',
-          refs: ['FR-EMS-11'],
-        },
-        {
-          title: 'Anomaly records',
-          detail:
-            'PV underproduction, load spikes and SOC inconsistencies carry severity, an evidence window, an expected range and a false-positive caveat. Detection is measured against injected faults.',
-          refs: ['FR-ANM-01', 'FR-ANM-02', 'FR-ANM-03'],
-        },
-      ]}
-    />
+    <main className="mx-auto max-w-6xl px-6 py-10">
+      <PageIntro
+        eyebrow="Phase 07 · Diagnostics & Evaluation"
+        title="Analytics"
+        lede="Clear-sky vs. actual PV root-cause attribution, observable fault-injection evaluation, and manifest-locked paired policy comparisons."
+        refs={['FR-ANM-01', 'FR-ANM-02', 'FR-ANM-03', 'FR-EMS-09', 'FR-EMS-11', 'AC-08']}
+      />
+      <Phase07AnalyticsPanel scenarios={VALIDATED_SCENARIOS} />
+      <div className="mt-10">
+        <PlannedItems items={ANALYTICS_NOTES} />
+      </div>
+    </main>
   );
 }

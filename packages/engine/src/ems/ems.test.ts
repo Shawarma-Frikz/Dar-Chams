@@ -511,7 +511,7 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
         expect(res.baseline.importCostTnd).toBeNull();
         expect(res.scheduler.importCostTnd).toBeNull();
         expect(res.oracleSolver.algorithm).toBe('branch-and-bound-joint-horizon-v1');
-        expect(['proven_optimal', 'budget_bounded']).toContain(res.oracleSolver.status);
+        expect(res.oracleSolver.status).toBe('proven_optimal');
         expect(res.schedulerVsOraclePct).toBeGreaterThan(0);
         expect(res.schedulerVsOraclePct).toBeLessThanOrEqual(100);
         const knownEntities = new Set([
@@ -614,7 +614,7 @@ describe('Phase 06 EMS, load shedding, scheduler & comparison (06.1–06.5)', ()
     });
     expect(underForecastRun.inputManifestHash).not.toBe(perfectForecastRun.inputManifestHash);
     expect(underForecastRun.oracleSolver.algorithm).toBe('branch-and-bound-joint-horizon-v1');
-    expect(['proven_optimal', 'budget_bounded']).toContain(underForecastRun.oracleSolver.status);
+    expect(underForecastRun.oracleSolver.status).toBe('proven_optimal');
     expect(underForecastRun.oracle.selfConsumptionPct).toBeGreaterThanOrEqual(
       underForecastRun.scheduler.selfConsumptionPct,
     );

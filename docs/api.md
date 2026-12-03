@@ -321,7 +321,7 @@ with the engine and not only with the application.
 | `SchedulePlanStep` | type | Single-step planned dispatch, battery request and projected SOC |
 | `ScheduleResult` | type | Feasible plan, automatic baseline fallback (`AC-12`), or constraint-violation rejection (`AC-25`) |
 | `SchedulerObjectiveSpec` | type | Hard constraints list and weighted optimization preference weights (`FR-EMS-03`) |
-| `solvePerfectForesightOracle` | function | Solves the joint realized-horizon scheduling problem via depth-first branch-and-bound (`branch-and-bound-joint-horizon-v1`) with optimistic pruning (`AC-11`) |
+| `solvePerfectForesightOracle` | function | Searches generated realized-horizon schedule candidates via depth-first branch-and-bound (`branch-and-bound-joint-horizon-v1`), with a 250,000-node default budget; `proven_optimal` applies to that candidate set, not the complete feasible dispatch domain (`AC-11` remains pending) |
 | `OracleSolverStatus` | type | `'proven_optimal'`, `'budget_bounded'`, or `'infeasible'` termination status of the oracle solver |
 | `OracleSolverSummary` | type | Solver metadata (`algorithm`, `status`, explored/pruned nodes, budget, objective score, PV self-consumption kWh) |
 | `PerfectForesightOracleInput` | type | Realized-trajectory inputs and optional node budget for `solvePerfectForesightOracle` |
@@ -333,6 +333,54 @@ with the engine and not only with the application.
 | `PairedComparisonInput` | type | Scenario, horizon, optional realized and forecast weather, seeded load trace, forecast fault and manifest identity check |
 | `PairedComparisonResult` | type | Paired metrics, complete-input FNV-1a checksum, `oracleSolver` summary, oracle percentage scores, events and explanations |
 | `PolicyRunMetrics` | type | `AC-10` completeness metrics (`criticalLoadUptimePct`, `unmetDemandKwh`, `curtailmentKwh`, `selfConsumptionPct`, `importCostTnd`, throughput, disruption, ledger residual) |
+| `verifyModelDescriptorIntegrity` | function | Verifies ONNX artifact SHA-256 hash and AC-07 retention flag before accepting model outputs (`FR-FCT-06`) |
+| `DatasetManifest` | type | Tagged synthetic dataset manifest (`provenance: 'S'`, split bounds, feature schema, checksum, `measurementClaim: false`) |
+| `ForecastBaselineName` | type | `'persistence'`, `'time_of_day'`, or `'weather_driven'` |
+| `ForecastHorizonMetric` | type | Per-horizon MAE, RMSE, `FR-FCT-05` conditional MAPE (`null` for low-signal windows), and baseline skill score |
+| `ForecastModelDescriptor` | type | Pinned ONNX artifact metadata, preprocessing version, SHA-256 hash, retention gate, and horizon metrics |
+| `ForecastPoint` | type | Single `+h` forecast prediction in `W` tagged with provenance `'F'` |
+| `ForecastTarget` | type | `'pv_ac_watts'` or `'load_watts'` |
+| `LoadForecastSeries` | type | Distinct typed household load forecast trajectory (`target: 'load_watts'`, `FR-FCT-01`) |
+| `ModelArtifactVerification` | type | SHA-256 & AC-07 verification outcome (`ok`, `reason`) |
+| `PvForecastSeries` | type | Distinct typed PV AC forecast trajectory (`target: 'pv_ac_watts'`, `FR-FCT-01`) |
+| `RetentionGateEvaluation` | type | `AC-07` gate summary (`medianSkillScore > 0` and `worstHorizonRegressionPct <= 5.0`) |
+| `LOAD_FEATURE_BOUNDS` | const | Physical sanity min/max bounds per load feature (`07.4`) |
+| `LOAD_FEATURE_NAMES` | const | Versioned 10-element load feature ordering (`load-features-v1`) |
+| `LOAD_PREPROCESSING_VERSION` | const | `'load-features-v1'` identifier |
+| `PV_FEATURE_BOUNDS` | const | Physical sanity min/max bounds per PV feature (`07.4`) |
+| `PV_FEATURE_NAMES` | const | Versioned 13-element PV feature ordering (`pv-features-v1`) |
+| `PV_PREPROCESSING_VERSION` | const | `'pv-features-v1'` identifier |
+| `buildLoadFeatureVector` | function | Builds one causal 10-float load feature vector matching Python ONNX training (`FR-FCT-03`) |
+| `buildPvFeatureVector` | function | Builds one causal 13-float PV feature vector matching Python ONNX training (`FR-FCT-03`) |
+| `FeatureBound` | type | Inclusive `[min, max]` feature range guard |
+| `LoadFeatureInput` | type | Causal inputs required to construct one load inference row |
+| `PvFeatureInput` | type | Causal inputs required to construct one PV inference row |
+| `forecastLoadWeatherDrivenBaseline` | function | Causal time-of-day load baseline plus temperature cooling delta (`FR-FCT-02`) |
+| `forecastPersistenceBaseline` | function | Causal persistence forecast repeating origin observed power (`FR-FCT-02`, `FR-FCT-03`) |
+| `forecastPvWeatherDrivenBaseline` | function | Uncalibrated linear irradiance PV proxy baseline (`FR-FCT-02`) |
+| `forecastTimeOfDayBaseline` | function | Causal trailing mean at identical local site hour strictly `<= originInstant` (`FR-FCT-02`) |
+| `BaselineSeriesResult` | type | Named baseline series (`baselineName`, `points`) |
+| `HistoricalObservation` | type | Timestamped `W` history entry for causal baselines |
+| `evaluateModelRetentionGate` | function | Enforces `AC-07` (`medianSkillScore > 0`, `worstHorizonRegressionPct <= 5%`) |
+| `scoreForecastHorizons` | function | Scores horizon MAE, RMSE, `FR-FCT-05` conditional MAPE (`n/a` below 10% non-zero series mean), and skill |
+| `HorizonErrorSample` | type | Paired model and baseline prediction vs. realized step observation |
+| `createModelHealthMonitor` | function | Tracks input range/missing violations, rolling drift residuals, SHA-256 integrity, stale flag, and fallback ratio (`07.4`) |
+| `ModelHealthConfig` | type | Thresholds, descriptor, feature schema, and bounds for health monitoring |
+| `ModelHealthMonitor` | type | Stateful read-only monitor interface recording inferences/residuals without retraining |
+| `ModelHealthSnapshot` | type | Structured health telemetry payload ready for dashboard rendering (`09.1`) |
+| `ModelHealthStatus` | type | `'healthy'`, `'degraded'`, `'stale'`, or `'fallback'` |
+| `diagnoseScenarioFaults` | function | Attributes clear-sky vs. actual PV losses (`kWh`, severity, window, caveat, root cause) across scenarios (`07.5`) |
+| `DiagnosticSeverity` | type | `'low'`, `'medium'`, or `'high'` |
+| `FaultCauseKind` | type | `'cloud_cover'`, `'soiling_dust'`, `'shading_window'`, `'thermal_derating'`, `'inverter_clipping'`, `'tracker_stow_or_fault'`, or `'unexplained_underproduction'` |
+| `FaultDiagnosticRecord` | type | Structured `07.5` loss attribution record with exact `kWh` lost and caveat |
+| `RunFaultDiagnosisResult` | type | Complete scenario diagnosis report (`provenance: 'D'`) |
+| `detectSystemAnomalies` | function | Observable-only detector flagging persistent PV underproduction, load spikes, SOC inconsistency, and calm tracker faults (`FR-ANM-01`, `FR-ANM-03`) |
+| `evaluateAnomalyDetectionBenchmark` | function | Computes precision, recall, and median detection latency per fault type against `AC-08` provisional thresholds (`FR-ANM-02`) |
+| `AnomalyKind` | type | `'pv_underproduction'`, `'load_spike'`, `'soc_inconsistency'`, or `'tracker_fault'` |
+| `FaultTypeAccuracyMetrics` | type | Precision, recall, median latency (`h`), and `meetsAc08ProvisionalGate` summary |
+| `InjectedFaultGroundTruth` | type | Ground-truth injected fault interval used solely by the `AC-08` evaluation harness |
+| `ObservableDiagnosticStep` | type | Strictly observable step state (`FR-SIM-08`) consumed by `detectSystemAnomalies` |
+| `SystemAnomalyRecord` | type | Anomaly alert carrying severity, evidence window, expected range, and false-positive caveat |
 <!-- engine-exports:end -->
 
 The schema is the authority; the interfaces give the engine a typed view after validation. A change

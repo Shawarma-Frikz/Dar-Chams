@@ -8,6 +8,7 @@ node_modules/
 .pnp.*
 .yarn/cache/
 .yarn/unplugged/
+.venv*/
 
 # Next.js and build output
 .next/
@@ -44,6 +45,7 @@ artifacts/
 # Downloaded model files and bulky source assets
 models/downloads/
 assets/source/
+public/onnxruntime/
 
 # PlatformIO and embedded build output / private topic secrets
 .pio/

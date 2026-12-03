@@ -301,8 +301,11 @@ export function VerticalSliceOverview({
         <label htmlFor="slice-scrub" className="flex justify-between font-mono text-xs text-ink2">
           <span>24h Scrub Timeline ({sliceRun.timezone})</span>
           <span>
-            Ledger 24h residual: {sliceRun.dailyBalance.residualWh.toExponential(2)} Wh (
-            {sliceRun.dailyBalance.balanced ? 'Balanced' : 'Unbalanced'})
+            Ledger 24h residual:{' '}
+            {Math.abs(sliceRun.dailyBalance.residualWh) < 1e-9
+              ? '0.00'
+              : sliceRun.dailyBalance.residualWh.toExponential(2)}{' '}
+            Wh ({sliceRun.dailyBalance.balanced ? 'Balanced' : 'Unbalanced'})
           </span>
         </label>
         <input

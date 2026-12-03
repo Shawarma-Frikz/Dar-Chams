@@ -2,15 +2,17 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.5.0 (signed) |
-| Date | 2026-12-02 |
-| Phase | 00 (tasks 00.6, 00.8); B.5 added by DEC-026; v1.5.0 records evidence for AC-01, AC-02, AC-03, AC-04, AC-05, AC-21 and AC-22 (DEC-054, DEC-055) |
+| Version | 1.6.0 (signed) |
+| Date | 2026-12-03 |
+| Phase | Phase 05/06 engine acceptance update; AC-09, AC-10, AC-12, AC-23, AC-24 and AC-25 evidence recorded; AC-11 and AC-26 remain pending |
 | Owner | Author (sole developer) |
-| Content digest (sha256) | d4223d06090a2ca5d280a299ccee3897226705399bfcadc3956ede6e1c7a31a4 |
+| Content digest (sha256) | 79480bf616139ca4df5cba4b284dc5b2bff19a5cb897003b7f36fccec03b2db9 |
 
 A phase is complete when its acceptance evidence exists, not when its screen exists. This checklist is the agreed definition of success; evidence is recorded next to each row as phases finish. `scripts/check-acceptance.mjs` verifies its structure, the six task-00.6 headline targets, every cross-document AC reference and the content digest below; an edit after signing invalidates the digest until the sign-off is renewed.
 
 **Threshold rules.** Targets marked *provisional* are initial engineering estimates. Per task 11.1 they are frozen before the final experiment and never tuned after results are seen.
+
+**Owner verification note (2026-12-03).** The author reports completing manual verification of the Phase 05/06 behavior in Wokwi and the application/engine paths. This records the author's attestation; no unprovided capture, log, or measurement is implied. Automated evidence is linked per criterion. This does not close missing UI integration, AC-11's oracle-scope limitation, or AC-26's Phase 09 timeline requirement.
 
 ---
 
@@ -43,7 +45,7 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 | AC-04 | Observability contract | Static inspection + test proving controllers cannot read hidden world state | [`interfaces.test.ts`](../packages/engine/src/simulation/interfaces.test.ts) | **Met** — compile-time exclusions and runtime allowlist verify only the six observation fields cross the scheduler boundary |
 | AC-21 | Scenario validity | Every committed scenario passes schema validation and invariant checks in CI; a deliberately corrupted scenario is rejected with a field-level message | [`validate-scenarios.mjs`](../scripts/validate-scenarios.mjs), [`check-config.mjs`](../scripts/check-config.mjs), [CI run 20](https://github.com/Shawarma-Frikz/Dar-Chams/actions/runs/46620767792) | **Met** — all four committed scenarios validate; injected invalid scenarios are rejected with field paths and actionable messages; CI passed |
 | AC-22 | Weather degradation | Provider unreachable, cache empty and cache corrupt each yield a cached (`X`) or synthetic (`S`) series, emit a visible fallback event, and still close the step balance of AC-01 | [`weather-validation.md`](weather-validation.md), [`weather.test.ts`](../packages/engine/src/weather.test.ts) | **Met** — unreachable provider with valid, empty and corrupt cache paths emit fallback events, return X/S frames and close the tested energy balance |
-| AC-23 | Appliance state legality | 0 invalid transitions across ≥ 10,000 randomized transitions; every accepted transition emits an event carrying timestamp, entity ID, from-state and to-state; component energy sums exactly to the household total | Property-test report | Pending (phase 05) |
+| AC-23 | Appliance state legality | 0 invalid transitions across ≥ 10,000 randomized transitions; every accepted transition emits an event carrying timestamp, entity ID, from-state and to-state; component energy sums exactly to the household total | [`household.test.ts`](../packages/engine/src/household/household.test.ts) | **Met** — 12,000 randomized transition attempts, accepted-transition records, and multi-appliance Wh reconciliation pass |
 
 ### B.2 Model credibility
 
@@ -58,12 +60,12 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 
 | ID | Criterion | Threshold | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| AC-09 | Paired comparison integrity | ≥ 12 pairs (4 seasonal weather profiles × 3 household presets); manifest hash proves identical inputs | Experiment manifest | Pending (phase 06) |
-| AC-10 | Metric completeness | Critical-load uptime, unmet demand, curtailment, self-consumption, import cost (if enabled), battery throughput, schedule disruption reported per scenario | Comparison CSV + report table | Pending (phase 06, 11) |
-| AC-11 | Upper bound | Scheduler result reported as a percentage of the perfect-foresight oracle for the same scenarios | Comparison CSV | Pending (phase 06) |
-| AC-12 | Fallback behaviour | Missing/stale forecast reverts to baseline, logged and visible, with a valid energy balance | Test + demo | Pending (phase 06) |
-| AC-24 | Baseline conformance | On scripted SOC trajectories, shedding follows the configured order exactly, restoration requires the threshold plus hysteresis, and no critical load is dropped without an unmet-demand record; 0 deviations | Unit test | Pending (phase 06) |
-| AC-25 | Scheduler feasibility | 0 infeasible plans emitted across ≥ 200 randomized scenarios; every rejected request names the violated constraint; every emitted plan respects deadline, duration, non-interruptible cycle, reserve SOC, inverter and grid limits | Property-test report | Pending (phase 06) |
+| AC-09 | Paired comparison integrity | ≥ 12 pairs (4 seasonal weather profiles × 3 household presets); manifest hash proves identical inputs | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts), [`comparison.ts`](../packages/engine/src/ems/comparison.ts) | **Met** — 12 seasonal/preset pairs; complete shared inputs are fingerprinted and hash sensitivity is tested |
+| AC-10 | Metric completeness | Critical-load uptime, unmet demand, curtailment, self-consumption, import cost (if enabled), battery throughput, schedule disruption reported per scenario | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts), [`comparison.ts`](../packages/engine/src/ems/comparison.ts) | **Met** — paired CSV includes all required metrics; unverified tariff cost remains null/disabled |
+| AC-11 | Upper bound | Scheduler result reported as a percentage of the perfect-foresight oracle for the same scenarios | [`oracle.ts`](../packages/engine/src/ems/oracle.ts), [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts) | Pending — solver proves optimality over its generated candidate set, but does not yet establish a global upper bound over the complete feasible dispatch domain |
+| AC-12 | Fallback behaviour | Missing/stale forecast reverts to baseline, logged and visible, with a valid energy balance | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts); owner verification note above | **Met** — missing/stale forecast fallback and ledger closure are tested; owner reports manual verification |
+| AC-24 | Baseline conformance | On scripted SOC trajectories, shedding follows the configured order exactly, restoration requires the threshold plus hysteresis, and no critical load is dropped without an unmet-demand record; 0 deviations | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts) | **Met** — scripted SOC trajectory verifies shedding order, restoration hysteresis, and unmet-critical-demand accounting |
+| AC-25 | Scheduler feasibility | 0 infeasible plans emitted across ≥ 200 randomized scenarios; every rejected request names the violated constraint; every emitted plan respects deadline, duration, non-interruptible cycle, reserve SOC, inverter and grid limits | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts) | **Met** — 220 randomized scenarios and deadline/cycle boundary regression pass |
 
 ### B.4 Application and operation
 
@@ -77,7 +79,7 @@ These are the measurable targets from task 00.6. "Evidence" names the artifact t
 | AC-18 | Performance on target laptop | Engine ≥ 5,000 steps/s; UI update < 100 ms; 3D ≥ 24 fps low / ≥ 30 fps medium at 1080p; cold interactive < 5 s — *provisional* | Benchmark log | Pending (phase 10) |
 | AC-19 | Offline demo | Full demonstration runs with network disabled, from cache and precomputed replay | Demo recording/checklist | Pending (phase 11) |
 | AC-20 | Honest labelling | Every displayed metric carries a provenance badge and unit; no simulated value presented as measured | Inspection of the register and rendered labels | Pending (phase 09–10) |
-| AC-26 | Decision traceability | 100% of controller actions and alerts resolve to trigger, forecast inputs, active constraints, alternatives, chosen action and expected effect; the timeline shows the same record; 0 orphan records | Test + inspection | Pending (phase 09) |
+| AC-26 | Decision traceability | 100% of controller actions and alerts resolve to trigger, forecast inputs, active constraints, alternatives, chosen action and expected effect; the timeline shows the same record; 0 orphan records | [`ems.test.ts`](../packages/engine/src/ems/ems.test.ts) + Phase 09 UI inspection | Pending (Phase 09 timeline UI is not wired to the Phase 06 explanation records) |
 | AC-27 | Twin binding integrity | 100% of 3D objects map to an existing simulation entity; disabling 3D changes no simulation value; selection stays synchronised both ways on desktop and mobile | Test + demo | Pending (phase 08) |
 | AC-28 | Metric register conformance | 100% of numeric and state widgets resolve to a `MET-nn` entry; rendered class, unit and source equal the register; 0 disabled metric computed or displayed as a value; 0 value rendered outside the register (raw-number lint clean) | UI contract test + bundle scan | Pending (phase 09) |
 
@@ -119,10 +121,10 @@ These gates from the roadmap are binding. A gate that fails stops the dependent 
 
 | Role | Name | Date | Signature |
 | --- | --- | --- | --- |
-| Author | Shawarma-Frikz | 2026-12-02 | renewed digital sign-off, bound to the content digest in the header |
+| Author | Shawarma-Frikz | 2026-12-03 | owner-confirmed in chat; digital sign-off renewed to the content digest in the header |
 | Supervisor (if required by the module) |  |  |  |
 
-By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-02 as v1.5.0 to record evidence-backed Met status for AC-01, AC-02, AC-03, AC-04, AC-05, AC-21 and AC-22, alongside the prior AC-06 fixed-tilt evidence and v2.3 tracking/low-voltage HIL reconciliation (DEC-054, DEC-055).
+By signing, the author confirms that the Must items, thresholds and gates above — exactly as covered by the content digest in the header — are the definition of done for v1, including the embedded criteria AC-29 – AC-37, and that any later change requires a decision-log entry and a renewed digest and signature. The digest was renewed on 2026-12-03 as v1.6.0 to record AC-09, AC-10, AC-12, AC-23, AC-24 and AC-25 evidence plus the author's manual-verification attestation. AC-11 remains pending because the oracle does not prove a global upper bound, and AC-26 remains pending for Phase 09 timeline integration.
 
 ---
 

@@ -44,6 +44,8 @@ authority; the other one links to it rather than restating it.
 | [`docs/tracker-reservation.md`](tracker-reservation.md) | Fixed-tilt default, tracker admission boundary and AC-06 history | Tracker policy history | `check-docs`; `check-acceptance`; `check-requirements` |
 | [`docs/tracking-validation.md`](tracking-validation.md) | Active single-axis/dual-axis tracker rules, loss breakdown and EXP-002 paired yield comparison | Solar tracking tasks 03.7–03.8 | `check-docs`; `node scripts/run-tracking-validation.mjs`; Vitest |
 | [`docs/pvgis-ac-06-validation.md`](pvgis-ac-06-validation.md) | Reproducible 12-day fixed-tilt comparison with PVGIS | AC-06 / FR-PV-07 yield evidence | `node validation/ac-06/run.mjs`; manual acceptance review |
+| [`docs/model-card-pv.md`](model-card-pv.md) | PV ONNX forecast model card (`pv-gbdt-v1`, synthetic share, AC-07 skill) | PV model provenance & limits | `check-docs`; `vitest run` |
+| [`docs/model-card-load.md`](model-card-load.md) | Household load ONNX forecast model card (`load-gbdt-v1`, synthetic share, AC-07 skill) | Load model provenance & limits | `check-docs`; `vitest run` |
 | [`docs/conventions.md`](conventions.md) | Licence, branches, commits, evidence policy, checks | How the repository is kept | `check-docs` |
 | [`docs/quality-gates.md`](quality-gates.md) | Gates, CI job, demonstrated failure path | How a build turns red | `check-ci`; existence by `check-docs` |
 | [`docs/runtime-support.md`](runtime-support.md) | Pinned runtime, browsers, hardware, budgets | What the toolchain is | `check-runtime` |

@@ -78,6 +78,8 @@ responsibility.
 | `run-pv-loss-experiment.mjs` | Replays a fixed-input soiling/shading comparison and writes per-step metrics | A control changes unexpected PV fields or a replay differs | `runs/exp-001/summary.json` |
 | `run-tracking-validation.mjs` | Compares fixed vs. single-axis roof tracking across clear, cloudy, hot and dusty/shaded days | Paired scenarios differ outside `pv.tracker` | `runs/exp-002/summary.json` |
 | `capture-wokwi-fixture.mjs` | Records live Wokwi MQTT-over-WSS packets and writes provenance metadata | No valid packets arrive within duration or prefix invalid | `fixtures/wokwi-04a-60s.jsonl` |
+| `generate-ml-datasets.mjs` | Builds chronological synthetic PV & load datasets and causal baselines for Phase 07 | Dataset or manifest fails generation | `datasets/phase07-synthetic-training.jsonl`, `models/dataset-manifest.json` |
+| `sync-onnxruntime-assets.mjs` | Copies pinned `onnxruntime-web` WASM/MJS runtime assets into `public/onnxruntime/` | Assets missing from `node_modules/onnxruntime-web/dist/` | `public/onnxruntime/` |
 
 Checkers are read-only except for their documented generated tables behind `--write`. The separate
 experiment runner writes only its reproducible, ignored report under `runs/`; it does not edit a

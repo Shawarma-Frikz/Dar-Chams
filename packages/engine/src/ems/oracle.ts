@@ -122,7 +122,7 @@ function deduplicateEquivalentBlocks(
 export function solvePerfectForesightOracle(
   input: PerfectForesightOracleInput,
 ): PerfectForesightOracleResult {
-  const maxNodesBudget = input.maxNodesBudget ?? 15_000;
+  const maxNodesBudget = input.maxNodesBudget ?? 250_000;
   const horizon = input.realizedHorizon;
   const n = horizon.length;
   const reserveFloorSoc = stateOfCharge(

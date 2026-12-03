@@ -343,6 +343,66 @@ export type {
   PolicyRunMetrics,
 } from './ems/comparison.ts';
 
+export { verifyModelDescriptorIntegrity } from './forecast/types.ts';
+export type {
+  DatasetManifest,
+  ForecastBaselineName,
+  ForecastHorizonMetric,
+  ForecastModelDescriptor,
+  ForecastPoint,
+  ForecastTarget,
+  LoadForecastSeries,
+  ModelArtifactVerification,
+  PvForecastSeries,
+  RetentionGateEvaluation,
+} from './forecast/types.ts';
+export {
+  LOAD_FEATURE_BOUNDS,
+  LOAD_FEATURE_NAMES,
+  LOAD_PREPROCESSING_VERSION,
+  PV_FEATURE_BOUNDS,
+  PV_FEATURE_NAMES,
+  PV_PREPROCESSING_VERSION,
+  buildLoadFeatureVector,
+  buildPvFeatureVector,
+} from './forecast/features.ts';
+export type { FeatureBound, LoadFeatureInput, PvFeatureInput } from './forecast/features.ts';
+export {
+  forecastLoadWeatherDrivenBaseline,
+  forecastPersistenceBaseline,
+  forecastPvWeatherDrivenBaseline,
+  forecastTimeOfDayBaseline,
+} from './forecast/baselines.ts';
+export type { BaselineSeriesResult, HistoricalObservation } from './forecast/baselines.ts';
+export { evaluateModelRetentionGate, scoreForecastHorizons } from './forecast/metrics.ts';
+export type { HorizonErrorSample } from './forecast/metrics.ts';
+export { createModelHealthMonitor } from './forecast/health.ts';
+export type {
+  ModelHealthConfig,
+  ModelHealthMonitor,
+  ModelHealthSnapshot,
+  ModelHealthStatus,
+} from './forecast/health.ts';
+
+export { diagnoseScenarioFaults } from './diagnostics/fault-attribution.ts';
+export type {
+  DiagnosticSeverity,
+  FaultCauseKind,
+  FaultDiagnosticRecord,
+  RunFaultDiagnosisResult,
+} from './diagnostics/fault-attribution.ts';
+export {
+  detectSystemAnomalies,
+  evaluateAnomalyDetectionBenchmark,
+} from './diagnostics/anomaly-detector.ts';
+export type {
+  AnomalyKind,
+  FaultTypeAccuracyMetrics,
+  InjectedFaultGroundTruth,
+  ObservableDiagnosticStep,
+  SystemAnomalyRecord,
+} from './diagnostics/anomaly-detector.ts';
+
 export type {
   Appliance,
   ApplianceProfile,
